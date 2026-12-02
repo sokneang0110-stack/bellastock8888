@@ -156,6 +156,61 @@ button,input{font:inherit;color:inherit}
 @media (hover:hover) and (pointer:fine){.kbd{display:block}.search-wrap .search{padding-right:56px}}
 .scan-find{display:inline-flex;align-items:center;gap:8px}
 @media (max-width:430px){.toolbar .scan-find{padding:8px 10px;gap:6px;font-size:14px}.search-wrap .search::placeholder{font-size:13px}.search-wrap .search{padding-right:6px}.search-wrap .search{padding-left:36px}.search-wrap .s-ico{left:10px}}
+/* ---- list as a table on wide screens (iPad, computer); shorter cards on phones ---- */
+#topAdd,.colhead{display:none}
+#view-list{--areas:"thumb name code qty exp go";--cols:56px minmax(0,1fr) 150px 70px 160px 20px}
+#view-list[data-p~="sell"]{--areas:"thumb name code qty exp sell go";--cols:56px minmax(0,1fr) 150px 70px 160px 170px 20px}
+#view-list[data-p~="cost"]{--areas:"thumb name code qty exp sell cost go";--cols:56px minmax(0,1fr) 150px 70px 160px 170px 100px 20px}
+@media (max-width:699px){
+  .rows .row:not(.famhead){grid-template-columns:46px minmax(0,1fr) auto;gap:10px;padding:8px 12px}
+  .rows .thumb{width:46px;height:46px}
+  .rows .row:not(.famhead) .info{flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:1px}
+  .rows .info .name,.rows .info .tiny{flex:0 0 100%}
+  .rows .info .code,.rows .info .exp,.rows .info .price{font-size:12px}
+  .rows .row:not(.famhead) .num{font-size:20px}
+}
+@media (min-width:700px){
+  body:has(#view-list:not([hidden])) .app,body:has(#view-list:not([hidden])) .top .inner,body:has(#view-list:not([hidden])) .tabs .inner{max-width:1280px}
+  #topAdd{display:inline-flex}
+  .rows .price .pfx{display:none}
+  .colhead{display:grid;grid-template-columns:var(--cols);grid-template-areas:var(--areas);gap:0 12px;align-items:center;min-height:42px;padding:0 16px;background:var(--surface-2);border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+  .colhead button{border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left;cursor:pointer;padding:0;min-height:40px;-webkit-tap-highlight-color:transparent}
+  .colhead button[aria-sort]{color:var(--accent)}
+  .colhead .c-name{grid-area:name}.colhead .c-code{grid-area:code}.colhead .c-qty{grid-area:qty;text-align:right}.colhead .c-exp{grid-area:exp}.colhead .c-sell{grid-area:sell}.colhead .c-cost{grid-area:cost}
+  #view-list:not([data-p~="sell"]) .c-sell,#view-list:not([data-p~="cost"]) .c-cost{display:none}
+  .rows{gap:0;border:1px solid var(--line);border-radius:0 0 12px 12px;background:var(--surface);overflow:hidden}
+  .rows > li + li,.rows .shades > li{border-top:1px solid var(--line)}
+  .rows .row{grid-template-columns:var(--cols);grid-template-areas:var(--areas);gap:0 12px;min-height:52px;padding:6px 16px;border:0;border-radius:0;background:transparent;align-items:center}
+  .rows .row:hover{background:var(--surface-2)}
+  .rows .thumb{grid-area:thumb;width:40px;height:40px;justify-self:start}
+  .rows .info{display:contents}
+  .rows .name{grid-area:name;font-size:15px}
+  .rows .code{grid-area:code}
+  .rows .exp{grid-area:exp}
+  .rows .price{grid-area:sell}
+  .rows .price.cost{grid-area:cost}
+  .rows .info .tiny{grid-column:name;grid-row:2}
+  .rows .qty{grid-area:qty;flex-direction:row;justify-content:flex-end;align-items:center;gap:6px;justify-self:end}
+  .rows .num{font-size:18px}
+  .rows .row.famhead{grid-template-columns:var(--cols);padding:6px 16px;gap:0 12px;border:0;border-left:3px solid var(--accent);border-radius:0;background:var(--accent-soft)}
+  .rows .row.famhead .name{grid-column:name;grid-row:1}
+  .rows .row.famhead .info .tiny{grid-column:name;grid-row:2}
+  .rows .row.famhead .qty{display:contents}
+  .rows .row.famhead .qty .num{grid-area:qty;justify-self:end;align-self:center}
+  .rows .row.famhead .qty .tiny{display:none}
+  .rows .row.famhead .qty .chev{grid-area:go;justify-self:end;align-self:center}
+  .rows .shades{margin:0;padding:0;border:0;gap:0}
+  .rows .shades .row{border-left:3px solid var(--line);background:rgba(127,127,127,.05)}
+  .rows .shades .thumb{justify-self:end}
+}
+@media (min-width:700px) and (max-width:899px){
+  #view-list{--areas:"thumb name qty exp go";--cols:56px minmax(0,1fr) 64px 130px 20px}
+  #view-list[data-p~="sell"]{--areas:"thumb name qty exp sell go";--cols:56px minmax(0,1fr) 64px 120px 150px 20px}
+  #view-list[data-p~="cost"]{--areas:"thumb name qty exp sell cost go";--cols:56px minmax(0,1fr) 64px 120px 150px 80px 20px}
+  .rows .code,.colhead .c-code{display:none}
+  .rows .row.famhead .name,.rows .row.famhead .info .tiny{grid-column:name}
+  .rows .name{-webkit-line-clamp:2}
+}
 .toolbar .pick,.toolbar #findBtn{background:#141b3a;border-color:#141b3a;color:#fff;font-weight:600;white-space:nowrap}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .meta .btn{min-height:40px;padding:6px 12px;font-size:14px}
@@ -409,6 +464,7 @@ input:disabled:not(.cal){opacity:.5}
     </details>
       <span class="count-chip" id="listCount">0 items</span>
       <div class="list-actions">
+        <button type="button" class="btn btn-primary" id="topAdd">＋ Add item</button>
         <label class="brand-pick"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z"/></svg><select id="brandSel" aria-label="Filter by brand"><option value="">Brand: All</option></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
         <button type="button" class="btn" id="exportBtn" hidden>Download CSV</button>
       </div>
@@ -425,6 +481,14 @@ input:disabled:not(.cal){opacity:.5}
     <div class="find-note" id="findNote" hidden>
       <span id="findText"></span>
       <button type="button" class="btn btn-small" id="findAdd" hidden>Add it</button>
+    </div>
+    <div class="colhead" id="colHead" role="row">
+      <button type="button" data-sort="name" class="c-name">Name</button>
+      <button type="button" data-sort="barcode" class="c-code">Barcode</button>
+      <button type="button" data-sort="qty" class="c-qty">Qty</button>
+      <button type="button" data-sort="expiry" class="c-exp">Expiry</button>
+      <button type="button" data-sort="sell" class="c-sell">Sell</button>
+      <button type="button" data-sort="cost" class="c-cost">Cost</button>
     </div>
     <ul class="rows" id="rows"></ul>
     <div class="msg" id="listMsg"><strong id="msgTitle">Loading your items</strong><span id="msgBody">This can take a moment on a slow connection.</span></div>
@@ -1596,6 +1660,11 @@ function expiryState(s){
   return days < 0 ? 'expired' : (days <= 30 ? 'soon' : '');
 }
 function fmtDate(s){ return String(s); }
+function priceEl(cls, text){
+  var sp = el('span', cls), m = /^(Sell|Cost) (.*)$/.exec(text);
+  if(m){ sp.appendChild(el('span', 'pfx', m[1] + ' ')); sp.appendChild(document.createTextNode(m[2])); } else sp.textContent = text;
+  return sp;
+}
 function rowEl(it){
   var li = document.createElement('li');
   var b = el('button', 'row'); b.type = 'button'; b.dataset.id = it.id;
@@ -1607,8 +1676,8 @@ function rowEl(it){
   var info = el('div', 'info');
   info.appendChild(el('span', 'name', it.name || 'Untitled'));
   info.appendChild(el('span', 'code' + (it.barcode ? '' : ' none'), it.barcode || 'No barcode'));
-  var pl = window.__priceLabel ? window.__priceLabel(it) : ''; if(pl) info.appendChild(el('span', 'price', pl));
-  var cl = window.__costLabel ? window.__costLabel(it) : ''; if(cl) info.appendChild(el('span', 'price cost', cl));
+  var pl = window.__priceLabel ? window.__priceLabel(it) : ''; if(pl) info.appendChild(priceEl('price', pl));
+  var cl = window.__costLabel ? window.__costLabel(it) : ''; if(cl) info.appendChild(priceEl('price cost', cl));
   if(!it.expiry && it.noExpiry){ info.appendChild(el('span', 'exp', 'No expiration date')); }
   if(it.expiry){
     var st = expiryState(it.expiry);
@@ -1636,8 +1705,8 @@ function autoRowEl(g){
   var info = el('div', 'info');
   info.appendChild(el('span', 'name', lines[0].name || 'Untitled'));
   info.appendChild(el('span', 'code', lines[0].barcode));
-  var pl = window.__priceLabel ? window.__priceLabel(lines[0]) : ''; if(pl) info.appendChild(el('span', 'price', pl));
-  var cl = window.__costLabel ? window.__costLabel(lines[0]) : ''; if(cl) info.appendChild(el('span', 'price cost', cl));
+  var pl = window.__priceLabel ? window.__priceLabel(lines[0]) : ''; if(pl) info.appendChild(priceEl('price', pl));
+  var cl = window.__costLabel ? window.__costLabel(lines[0]) : ''; if(cl) info.appendChild(priceEl('price cost', cl));
   var st = first ? expiryState(first) : '';
   info.appendChild(el('span', 'exp' + (st ? ' ' + st : ''), (first ? 'Exp ' + first + ' · +' + fmt(lines.length - 1) + ' more' : lines.length + ' expiry dates') + (st === 'expired' ? ' · one expired' : (st === 'soon' ? ' · one soon' : ''))));
   var q = el('div', 'qty');
@@ -1751,6 +1820,33 @@ function paintBrandSel(list){
   }
   sel.parentNode.classList.toggle('on', !!sel.value);
 }
+var sortKey = 'name', sortDir = 1;
+function sortValOf(e, key){
+  var ls = e.group ? e.group.lines : [e.item];
+  if(key === 'barcode') return ls[0].barcode || '';
+  if(key === 'qty'){ var t = 0; ls.forEach(function(l){ t += Number(l.qty) || 0; }); return t; }
+  if(key === 'expiry'){ var m = ''; ls.forEach(function(l){ if(l.expiry && (!m || l.expiry < m)) m = l.expiry; }); return m || null; }
+  if(key === 'sell' || key === 'cost'){
+    var v = null; ls.forEach(function(l){ var n = window.__priceNum ? window.__priceNum(l, key) : null; if(n !== null && n !== undefined && (v === null || n < v)) v = n; });
+    return v;
+  }
+  return null;
+}
+function paintColHead(){
+  var LAB = { name: 'Name', barcode: 'Barcode', qty: 'Qty', expiry: 'Expiry', sell: 'Sell', cost: 'Cost' };
+  Array.from($('colHead').querySelectorAll('button')).forEach(function(b){
+    var k = b.dataset.sort, on = k === sortKey;
+    b.textContent = LAB[k] + (on ? (sortDir === 1 ? ' ▲' : ' ▼') : '');
+    if(on) b.setAttribute('aria-sort', sortDir === 1 ? 'ascending' : 'descending'); else b.removeAttribute('aria-sort');
+  });
+}
+$('colHead').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-sort]') : null;
+  if(!b) return;
+  if(sortKey === b.dataset.sort) sortDir = -sortDir; else { sortKey = b.dataset.sort; sortDir = 1; }
+  shown = 60; openFam.clear(); renderList();
+});
+$('topAdd').addEventListener('click', function(){ $('tabAdd').click(); });
 function renderList(){
   var ul = $('rows'), msg = $('listMsg'), more = $('moreBtn');
   var q = $('search').value.trim().toLowerCase();
@@ -1764,6 +1860,8 @@ function renderList(){
   var all = Array.from(items.values());
   var xf = window.__extraFilter; if(xf) all = all.filter(xf);
   paintBrandSel(all);
+  try{ $('view-list').dataset.p = window.__cols ? window.__cols() : ''; }catch(e){}
+  paintColHead();
   var bsel = $('brandSel').value;
   if(bsel) all = all.filter(function(i){ return brandKeyOf(i.name) === bsel; });
   var hit = function(i){ return !q || (i.name || '').toLowerCase().indexOf(q) >= 0 || (i.barcode || '').toLowerCase().indexOf(q) >= 0 || (i.brand || '').toLowerCase().indexOf(q) >= 0 || (i.batchCode || '').toLowerCase().indexOf(q) >= 0 || (i.family || '').toLowerCase().indexOf(q) >= 0; };
@@ -1780,7 +1878,13 @@ function renderList(){
   });
   groups.forEach(function(g){ if(g.hit) entries.push({ sort: g.name.toLowerCase(), group: g }); });
   entries.sort(function(a, b){
-    var c = a.sort.localeCompare(b.sort);
+    if(sortKey !== 'name'){
+      var x = sortValOf(a, sortKey), y = sortValOf(b, sortKey);
+      if(x === null && y !== null) return 1;
+      if(y === null && x !== null) return -1;
+      if(x !== null && y !== null && x !== y) return (x < y ? -1 : 1) * sortDir;
+    }
+    var c = a.sort.localeCompare(b.sort) * (sortKey === 'name' ? sortDir : 1);
     if(c) return c;
     if(a.item && b.item) return lineCmp(a.item, b.item);
     return a.group ? -1 : 1;
@@ -2547,6 +2651,15 @@ window.__priceLabel = function(it){
   if(!PR.loaded) return '';
   var v = PR.sell[keyOf(it)];
   return (v === undefined || v === null) ? '' : 'Sell ' + priceText(v);
+};
+window.__priceNum = function(it, kind){
+  if(!PR.loaded) return null;
+  var v = (kind === 'cost' ? PR.cost : PR.sell)[keyOf(it)];
+  return (v === undefined || v === null) ? null : Number(v);
+};
+window.__cols = function(){
+  if(!PR.loaded) return '';
+  return (acc && acc.level === 'owner' && tokenOk()) ? 'sell cost' : 'sell';
 };
 window.__costLabel = function(it){
   if(!PR.loaded) return '';
