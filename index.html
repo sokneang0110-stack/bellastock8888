@@ -2414,6 +2414,8 @@ var token = '', acc = null, gsiReady = false, gsiTried = false;
 function $(id){ return document.getElementById(id); }
 function el(tag, cls, text){ var n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
 try{ acc = JSON.parse(localStorage.getItem(K_ACC) || 'null'); }catch(e){ acc = null; }
+// A saved pass keeps the person signed in after a refresh, with no Google sign in again.
+if(acc && acc.session) token = acc.session;
 function save(){ try{ if(acc) localStorage.setItem(K_ACC, JSON.stringify(acc)); else localStorage.removeItem(K_ACC); }catch(e){} }
 function msg(t, kind){ var m = $('acctMsg'); m.textContent = t || ''; m.setAttribute('data-kind', kind || ''); }
 function expOf(t){ try{ var p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return p.exp * 1000; }catch(e){ return 0; } }
@@ -2450,9 +2452,11 @@ async function onCredential(r){
   if(!token) return;
   msg('Checking…');
   try{
-    var j = await call('whoami');
+    var j = await call('login');
     if(!j.ok){ token = ''; acc = null; save(); chip(); msg('Sign in did not work. Try again.', 'bad'); render(); return; }
-    acc = { email: j.email, level: j.level, isMain: !!j.isMain }; save(); chip();
+    acc = { email: j.email, level: j.level, isMain: !!j.isMain, session: j.session || '' };
+    if(j.session) token = j.session;
+    save(); chip();
     msg('');
     render(); if(acc.isMain) loadPeople();
     loadPrices();
@@ -2724,8 +2728,27 @@ setInterval(function(){
   if(acc && !tokenOk() && gsiReady){ try{ window.google.accounts.id.prompt(); }catch(e){} }
 }, 20000);
 chip();
-// A returning owner is signed in again quietly, when Google allows it.
-if(acc){ ensureGsi().then(function(ok){ if(ok) try{ window.google.accounts.id.prompt(); }catch(e){} }); }
+// Check the saved pass with the server. If it is still good, the person stays signed in (and the pass is renewed when it gets old).
+async function revalidate(){
+  if(!acc || !tokenOk()) return;
+  try{
+    var j = await call('whoami');
+    if(!j.ok){
+      if(j.reason === 'signin'){ token = ''; if(acc) delete acc.session; save(); chip(); render(); }
+      return;
+    }
+    acc.email = j.email; acc.level = j.level; acc.isMain = !!j.isMain;
+    if(j.session){ acc.session = j.session; token = j.session; }
+    save(); chip(); render();
+    if(acc.isMain) loadPeople();
+    loadPrices();
+  }catch(e){ /* offline: keep the saved pass, try again next time */ }
+}
+// No saved pass (older sign in): ask Google quietly, once. A good Google sign in then saves a pass.
+if(acc){
+  if(tokenOk()) revalidate();
+  else ensureGsi().then(function(ok){ if(ok) try{ window.google.accounts.id.prompt(); }catch(e){} });
+}
 })();
 </script>
 </html>
