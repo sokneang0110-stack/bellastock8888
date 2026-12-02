@@ -337,6 +337,11 @@ input:disabled:not(.cal){opacity:.5}
 .calc-top{display:flex;justify-content:space-between;align-items:center}
 .calc-expr{min-height:34px;font-size:22px;font-weight:600;text-align:right;word-break:break-all;color:var(--ink)}
 .calc-res{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);text-align:right}
+.calc-line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.calc-line > div{min-width:0;text-align:right}
+.calc-copy{min-height:36px;padding:0 12px;font-size:13px;flex:none}
+.calc-both{width:100%;margin-top:8px}
+.calc-copy[data-done="1"]{color:var(--good);border-color:var(--good)}
 .calc-usd{font-size:30px;font-weight:800;color:var(--good)}
 .calc-khr{font-size:22px;font-weight:700;color:var(--ink)}
 .calc-note{font-size:12px;color:var(--muted);margin-top:2px}
@@ -500,7 +505,7 @@ input:disabled:not(.cal){opacity:.5}
       <button type="button" class="btn btn-small scan-find" id="findBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6"/></svg><span>Scan to find</span></button>
     </div>
     <div class="chip-row"><button type="button" class="btn btn-small" id="outStock">Out of stock</button><button type="button" class="btn btn-small" id="noCost" hidden>No cost price</button></div>
-    <div class="calc-back" id="calcBack" hidden><div class="calc" role="dialog" aria-label="Calculator"><div class="calc-top"><b>Calculator</b><button type="button" class="btn btn-quiet btn-small" id="calcClose" aria-label="Close">✕</button></div><div class="calc-expr" id="calcExpr">0</div><div class="calc-res"><div class="calc-usd" id="calcUsd">$0.00</div><div class="calc-khr" id="calcKhr"></div><div class="calc-note" id="calcNote"></div></div><div class="calc-keys" id="calcKeys"><button type="button" data-k="C" class="k-fn">C</button><button type="button" data-k="B" class="k-fn">⌫</button><button type="button" data-k="%" class="k-op">%</button><button type="button" data-k="÷" class="k-op">÷</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="×" class="k-op">×</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="-" class="k-op">−</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="+" class="k-op">+</button><button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" data-k="=" class="k-eq k-wide">=</button></div></div></div>
+    <div class="calc-back" id="calcBack" hidden><div class="calc" role="dialog" aria-label="Calculator"><div class="calc-top"><b>Calculator</b><button type="button" class="btn btn-quiet btn-small" id="calcClose" aria-label="Close">✕</button></div><div class="calc-expr" id="calcExpr">0</div><div class="calc-res"><div class="calc-line"><button type="button" class="btn btn-small calc-copy" data-c="usd">Copy $</button><div class="calc-usd" id="calcUsd">$0.00</div></div><div class="calc-line"><button type="button" class="btn btn-small calc-copy" data-c="khr">Copy ៛</button><div class="calc-khr" id="calcKhr"></div></div><div class="calc-note" id="calcNote"></div><button type="button" class="btn btn-small calc-both calc-copy" data-c="both">Copy both</button></div><div class="calc-keys" id="calcKeys"><button type="button" data-k="C" class="k-fn">C</button><button type="button" data-k="B" class="k-fn">⌫</button><button type="button" data-k="%" class="k-op">%</button><button type="button" data-k="÷" class="k-op">÷</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="×" class="k-op">×</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="-" class="k-op">−</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="+" class="k-op">+</button><button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" data-k="=" class="k-eq k-wide">=</button></div></div></div>
     <div class="find-note" id="findNote" hidden>
       <span id="findText"></span>
       <button type="button" class="btn btn-small" id="findAdd" hidden>Add it</button>
@@ -2785,6 +2790,36 @@ document.addEventListener('keydown', function(e){
   e.preventDefault();
 });
 window.__calcEval = calcEval;
+function calcCopyText(what){
+  var u = $('calcUsd').textContent.trim(), k = $('calcKhr').textContent.trim();
+  if(!/^[−-]?\$/.test(u)) return '';
+  if(what === 'usd') return u;
+  if(what === 'khr') return k;
+  return k ? u + ' = ' + k : u;
+}
+function copyNow(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(text).catch(function(){ return copyOld(text); });
+  }
+  return copyOld(text);
+}
+function copyOld(text){
+  return new Promise(function(res, rej){
+    var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
+    var ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(t); ok ? res() : rej(new Error('copy'));
+  });
+}
+$('calcBack').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('.calc-copy') : null; if(!b) return;
+  var text = calcCopyText(b.dataset.c);
+  var was = b.dataset.label || (b.dataset.label = b.textContent);
+  if(!text){ b.textContent = b.dataset.c === 'khr' ? 'No riel yet' : 'Nothing to copy'; setTimeout(function(){ b.textContent = was; }, 1500); return; }
+  copyNow(text).then(function(){ b.textContent = 'Copied ✓'; b.dataset.done = '1'; }, function(){ b.textContent = 'Press and hold to copy'; })
+    .then(function(){ setTimeout(function(){ b.textContent = was; b.removeAttribute('data-done'); }, 1500); });
+});
+window.__calcCopyText = calcCopyText;
 var noCostOn = false;
 function paintNoCost(){
   var b = $('noCost'); if(!b) return;
