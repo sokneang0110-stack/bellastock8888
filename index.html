@@ -211,6 +211,8 @@ button,input{font:inherit;color:inherit}
   .rows .row.famhead .name,.rows .row.famhead .info .tiny{grid-column:name}
   .rows .name{-webkit-line-clamp:2}
 }
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.chip-row .btn{margin:0}
 .toolbar .pick,.toolbar #findBtn{background:#141b3a;border-color:#141b3a;color:#fff;font-weight:600;white-space:nowrap}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .meta .btn{min-height:40px;padding:6px 12px;font-size:14px}
@@ -477,7 +479,7 @@ input:disabled:not(.cal){opacity:.5}
       </div>
       <button type="button" class="btn btn-small scan-find" id="findBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6"/></svg><span>Scan to find</span></button>
     </div>
-    <button type="button" class="btn btn-small" id="noCost" hidden>No cost price</button>
+    <div class="chip-row"><button type="button" class="btn btn-small" id="outStock">Out of stock</button><button type="button" class="btn btn-small" id="noCost" hidden>No cost price</button></div>
     <div class="find-note" id="findNote" hidden>
       <span id="findText"></span>
       <button type="button" class="btn btn-small" id="findAdd" hidden>Add it</button>
@@ -1858,6 +1860,7 @@ function renderList(){
     return;
   }
   var all = Array.from(items.values());
+  try{ if(window.__paintChips) window.__paintChips(); }catch(e){}
   var xf = window.__extraFilter; if(xf) all = all.filter(xf);
   paintBrandSel(all);
   try{ $('view-list').dataset.p = window.__cols ? window.__cols() : ''; }catch(e){}
@@ -2667,11 +2670,32 @@ window.__costLabel = function(it){
   return (v === undefined || v === null) ? '' : 'Cost ' + money(v);
 };
 function repaint(){ try{ if(window.__rerender) window.__rerender(); }catch(e){} try{ paintNoCost(); }catch(e){} }
+var outOn = false;
+function isOut(it){ return !(Number(it.qty) > 0); }
+function combinedFilter(){
+  var fs = [];
+  if(noCostOn) fs.push(function(it){ return PR.cost[keyOf(it)] === undefined; });
+  if(outOn) fs.push(isOut);
+  if(!fs.length) return null;
+  return function(it){ for(var i = 0; i < fs.length; i++){ if(!fs[i](it)) return false; } return true; };
+}
+function paintOut(){
+  var b = $('outStock'); if(!b) return;
+  var n = (window.__allItems ? window.__allItems() : []).filter(isOut).length;
+  b.textContent = (outOn ? '✓ ' : '') + 'Out of stock (' + n + ')'; b.classList.toggle('btn-primary', outOn);
+}
+window.__paintChips = function(){ try{ paintOut(); }catch(e){} };
+$('outStock').addEventListener('click', function(){
+  outOn = !outOn;
+  if(window.__closeFamilies) window.__closeFamilies();
+  window.__extraFilter = combinedFilter();
+  paintOut(); repaintList();
+});
 var noCostOn = false;
 function paintNoCost(){
   var b = $('noCost'); if(!b) return;
   var okOwner = !!(acc && acc.level === 'owner' && PR.loaded && tokenOk());
-  if(!okOwner){ b.hidden = true; if(noCostOn){ noCostOn = false; window.__extraFilter = null; repaintList(); } return; }
+  if(!okOwner){ b.hidden = true; if(noCostOn){ noCostOn = false; window.__extraFilter = combinedFilter(); repaintList(); } return; }
   var n = (window.__allItems ? window.__allItems() : []).filter(function(it){ return PR.cost[keyOf(it)] === undefined; }).length;
   b.hidden = false; b.textContent = (noCostOn ? '✓ ' : '') + 'No cost price (' + n + ')'; b.classList.toggle('btn-primary', noCostOn);
 }
@@ -2800,7 +2824,7 @@ window.__savePrices = async function(){
 $('noCost').addEventListener('click', function(){
   noCostOn = !noCostOn;
   if(window.__closeFamilies) window.__closeFamilies();
-  window.__extraFilter = noCostOn ? function(it){ return PR.cost[keyOf(it)] === undefined; } : null;
+  window.__extraFilter = combinedFilter();
   paintNoCost(); repaintList();
 });
 $('pFam').addEventListener('click', function(){
