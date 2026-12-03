@@ -355,6 +355,13 @@ input:disabled:not(.cal){opacity:.5}
 .view-note{display:none;margin:0 0 10px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--muted)}
 .viewonly #tabAdd,.viewonly #topAdd,.viewonly #findAdd,.viewonly #exportBtn,.viewonly #calcBtn,.viewonly #calcBack{display:none!important}
 .viewonly .row{cursor:default}
+/* the barcode number is not shown in the item list (it stays in search and in the edit page) */
+.rows .code,.colhead .c-code{display:none!important}
+@media (min-width:900px){
+#view-list{--areas:"thumb name qty exp go";--cols:56px minmax(0,1fr) 70px 160px 20px}
+#view-list[data-p~="sell"]{--areas:"thumb name qty exp sell go";--cols:56px minmax(0,1fr) 70px 160px 170px 20px}
+#view-list[data-p~="cost"]{--areas:"thumb name qty exp sell cost go";--cols:56px minmax(0,1fr) 70px 160px 170px 100px 20px}
+}
 @keyframes foundSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 .rows .row.found{position:relative;overflow:hidden;isolation:isolate;border-radius:12px}
 .rows .row.found::before{content:"";position:absolute;z-index:-2;left:50%;top:50%;width:260%;aspect-ratio:1;pointer-events:none;
