@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Stockroom Count</title>
-<meta name="app-build" content="fb252952c334">
+<meta name="app-build" content="1bb036dd3dfa">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231b4fd8%27/%3E%3Cpath d=%27M7 9h2v14H7zM11 9h3v14h-3zM16 9h2v14h-2zM20 9h2v14h-2zM24 9h2v14h-2z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -360,13 +360,13 @@ input:disabled:not(.cal){opacity:.5}
 .viewonly .tabs{display:none!important}
 .viewonly .app{padding-block-end:24px!important}
 .rows .row.famhead .info .tiny{display:none!important}
-.rows .row.famhead{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;align-items:center!important;min-height:0!important;padding:3px 12px!important;border:1px solid var(--accent)!important;border-radius:10px!important;background:var(--surface)!important}
+.rows .row.famhead{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;align-items:center!important;min-height:0!important;padding:4px 12px!important;border:0!important;border-left:3px solid var(--accent)!important;border-radius:6px!important;background:var(--accent-soft)!important;box-shadow:none!important}
 .rows .row.famhead .info{grid-column:1!important;grid-row:1!important;min-width:0}
 .rows .row.famhead .name{grid-column:1!important;grid-row:1!important;font-size:14px!important;line-height:1.25!important}
 .rows .row.famhead .qty{display:flex!important;grid-column:2!important;grid-row:1!important;justify-self:end!important}
 .rows .row.famhead .qty .chev{font-size:11px!important}
-.rows .fam{padding:3px 0}
-@media (min-width:700px){.rows .row.famhead{width:calc(100% - 12px)!important;margin:0 6px!important}}
+.rows .fam{padding:0}
+@media (min-width:700px){.rows .row.famhead{border-radius:0!important}}
 /* the barcode number is not shown in the item list (it stays in search and in the edit page) */
 .rows .code,.colhead .c-code{display:none!important}
 @media (min-width:900px){
