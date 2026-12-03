@@ -1969,13 +1969,13 @@ $('rows').addEventListener('click', function(e){
   if(b && b.dataset.id) openSheet(b.dataset.id);
 });
 
-var foundIds = [], foundUntil = 0, foundTimer = 0, foundObs = null, foundRaf = 0;
+var foundCodes = [], foundIds = [], foundUntil = 0, foundTimer = 0, foundObs = null, foundRaf = 0;
 function paintFound(){
   var now = Date.now(), on = now < foundUntil, first = null;
   document.querySelectorAll('#rows .row').forEach(function(r){
     var hit = false;
     if(on){
-      if(r.dataset.id && foundIds.indexOf(r.dataset.id) >= 0){
+      if((r.dataset.id && foundIds.indexOf(r.dataset.id) >= 0) || (r.dataset.auto && foundCodes.indexOf(r.dataset.auto) >= 0)){
         var box = r.closest('.shades');
         hit = !box || !box.hidden;             // a shade inside a closed family: light up the family line instead
       }else if(r.classList.contains('famhead')){
@@ -1988,8 +1988,8 @@ function paintFound(){
   });
   return first;
 }
-function markFound(ids){
-  foundIds = ids; foundUntil = Date.now() + 5000;
+function markFound(ids, codes){
+  foundIds = ids; foundCodes = (codes || []).map(String); foundUntil = Date.now() + 5000;
   if(!foundObs){ foundObs = new MutationObserver(function(){ if(foundRaf || Date.now() >= foundUntil) return; foundRaf = requestAnimationFrame(function(){ foundRaf = 0; if(Date.now() < foundUntil) paintFound(); }); }); foundObs.observe($('rows'), { childList: true, subtree: true }); }
   var f = paintFound();
   if(f && f.scrollIntoView){ f.scrollIntoView({ block: 'center' }); }
@@ -2003,7 +2003,12 @@ $('findBtn').addEventListener('click', function(){
     if(lots.length){
       // show the item in the list with its sell price. Staff tap the row if they want to edit it.
       $('search').value = lots[0].barcode || code; shown = 60; renderList(); $('search').scrollIntoView();
-      markFound(lots.map(function(l){ return l.id; }));
+      // an item inside a closed family: open the family so the real row shows (not just the family line)
+      lots.forEach(function(l){
+        var r = document.querySelector('#rows .row[data-id="' + String(l.id).replace(/"/g, '') + '"]' + (l.barcode ? ', #rows .row[data-auto="' + String(l.barcode).replace(/"/g, '') + '"]' : '')), box = r && r.closest('.shades');
+        if(box && box.hidden){ var h = box.parentNode.querySelector('.famhead'); if(h) h.click(); }
+      });
+      markFound(lots.map(function(l){ return l.id; }), lots.map(function(l){ return l.barcode || ''; }));
       text.textContent = 'Showing barcode ' + (lots[0].barcode || code) + '. Clear the search box to see everything.';
     }
     else { pendingCode = code; text.textContent = 'Barcode ' + code + ' is not in your list yet.'; $('findAdd').hidden = !(window.__canEdit && window.__canEdit()); }
