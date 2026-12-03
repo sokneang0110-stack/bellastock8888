@@ -355,14 +355,12 @@ input:disabled:not(.cal){opacity:.5}
 .view-note{display:none;margin:0 0 10px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--muted)}
 .viewonly #tabAdd,.viewonly #topAdd,.viewonly #findAdd,.viewonly #exportBtn,.viewonly #calcBtn,.viewonly #calcBack{display:none!important}
 .viewonly .row{cursor:default}
-@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
-@keyframes foundRun{to{--ang:360deg}}
-.rows .row.found{outline:2px solid rgba(255,193,7,.55);outline-offset:-2px;border-radius:12px;position:relative;z-index:1}
-.rows .row.found::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:4px;pointer-events:none;
-  background:conic-gradient(from var(--ang),rgba(255,193,7,0) 0deg,rgba(255,193,7,0) 200deg,#ffc107 300deg,#fff6c9 355deg,rgba(255,193,7,0) 360deg);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
-  animation:foundRun 1.1s linear infinite}
-@media (prefers-reduced-motion:reduce){.rows .row.found::before{animation:none;background:#ffc107}}
+@keyframes foundSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.rows .row.found{position:relative;overflow:hidden;isolation:isolate;border-radius:12px}
+.rows .row.found::before{content:"";position:absolute;z-index:-2;left:50%;top:50%;width:260%;aspect-ratio:1;pointer-events:none;
+  background:conic-gradient(rgba(255,193,7,0) 0deg,rgba(255,193,7,0) 220deg,#ffc107 320deg,#fff3b0 358deg,rgba(255,193,7,0) 360deg);
+  transform:translate(-50%,-50%) rotate(0deg);animation:foundSpin 1s linear infinite}
+.rows .row.found::after{content:"";position:absolute;z-index:-1;inset:2px;border-radius:10px;background:var(--surface,#fff);pointer-events:none}
 .acct-msg{margin-top:10px;font-size:14px}
 .acct-msg[data-kind="bad"]{color:var(--danger)}
 #gBtn{min-height:44px;display:flex;justify-content:flex-start}
@@ -517,7 +515,7 @@ input:disabled:not(.cal){opacity:.5}
       </div>
       <button type="button" class="btn btn-small scan-find" id="findBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M8 9v6M11 9v6M14 9v6M17 9v6"/></svg><span>Scan to find</span></button>
     </div>
-    <div class="chip-row"><button type="button" class="btn btn-small" id="outStock">Out of stock</button><button type="button" class="btn btn-small" id="noCost" hidden>No cost price</button></div>
+    <div class="chip-row"><button type="button" class="btn btn-small" id="outStock">Out of stock</button><button type="button" class="btn btn-small" id="noCost" hidden>No cost price</button><button type="button" class="btn btn-small" id="noSell" hidden>No sell price</button></div>
     <div class="calc-back" id="calcBack" hidden><div class="calc" role="dialog" aria-label="Calculator"><div class="calc-top"><b>Calculator</b><button type="button" class="btn btn-quiet btn-small" id="calcClose" aria-label="Close">✕</button></div><div class="calc-expr" id="calcExpr">0</div><div class="calc-res"><div class="calc-line"><button type="button" class="btn btn-small calc-copy" data-c="usd">Copy $</button><div class="calc-usd" id="calcUsd">$0.00</div></div><div class="calc-line"><button type="button" class="btn btn-small calc-copy" data-c="khr">Copy ៛</button><div class="calc-khr" id="calcKhr"></div></div><div class="calc-note" id="calcNote"></div><button type="button" class="btn btn-small calc-both calc-copy" data-c="both">Copy both</button></div><div class="calc-keys" id="calcKeys"><button type="button" data-k="C" class="k-fn">C</button><button type="button" data-k="B" class="k-fn">⌫</button><button type="button" data-k="%" class="k-op">%</button><button type="button" data-k="÷" class="k-op">÷</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="×" class="k-op">×</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="-" class="k-op">−</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="+" class="k-op">+</button><button type="button" data-k="0">0</button><button type="button" data-k=".">.</button><button type="button" data-k="=" class="k-eq k-wide">=</button></div></div></div>
     <div class="find-note" id="findNote" hidden>
       <span id="findText"></span>
@@ -2763,6 +2761,7 @@ function isOut(it){ return !(Number(it.qty) > 0); }
 function combinedFilter(){
   var fs = [];
   if(noCostOn) fs.push(function(it){ return PR.cost[keyOf(it)] === undefined; });
+  if(noSellOn) fs.push(function(it){ return PR.sell[keyOf(it)] === undefined; });
   if(outOn) fs.push(isOut);
   if(!fs.length) return null;
   return function(it){ for(var i = 0; i < fs.length; i++){ if(!fs[i](it)) return false; } return true; };
@@ -2882,8 +2881,16 @@ $('calcBack').addEventListener('click', function(e){
     .then(function(){ setTimeout(function(){ b.textContent = was; b.removeAttribute('data-done'); }, 1500); });
 });
 window.__calcCopyText = calcCopyText;
-var noCostOn = false;
+var noCostOn = false, noSellOn = false;
+function paintNoSell(){
+  var b = $('noSell'); if(!b) return;
+  var okOwner = !!(acc && acc.level === 'owner' && PR.loaded && tokenOk());
+  if(!okOwner){ b.hidden = true; if(noSellOn){ noSellOn = false; window.__extraFilter = combinedFilter(); repaintList(); } return; }
+  var n = (window.__allItems ? window.__allItems() : []).filter(function(it){ return PR.sell[keyOf(it)] === undefined; }).length;
+  b.hidden = false; b.textContent = (noSellOn ? '✓ ' : '') + 'No sell price (' + n + ')'; b.classList.toggle('btn-primary', noSellOn);
+}
 function paintNoCost(){
+  try{ paintNoSell(); }catch(e){}
   var b = $('noCost'); if(!b) return;
   var okOwner = !!(acc && acc.level === 'owner' && PR.loaded && tokenOk());
   if(!okOwner){ b.hidden = true; if(noCostOn){ noCostOn = false; window.__extraFilter = combinedFilter(); repaintList(); } return; }
@@ -3028,6 +3035,12 @@ window.__savePrices = async function(){
 };
 $('noCost').addEventListener('click', function(){
   noCostOn = !noCostOn;
+  if(window.__closeFamilies) window.__closeFamilies();
+  window.__extraFilter = combinedFilter();
+  paintNoCost(); repaintList();
+});
+$('noSell').addEventListener('click', function(){
+  noSellOn = !noSellOn;
   if(window.__closeFamilies) window.__closeFamilies();
   window.__extraFilter = combinedFilter();
   paintNoCost(); repaintList();
