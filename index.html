@@ -356,6 +356,9 @@ input:disabled:not(.cal){opacity:.5}
 .viewonly .view-note{display:block}
 .viewonly #tabAdd,.viewonly #topAdd,.viewonly #findAdd{display:none!important}
 .viewonly .row{cursor:default}
+@keyframes foundPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,193,7,.0)}50%{box-shadow:0 0 0 6px rgba(255,193,7,.45)}}
+.rows .row.found{outline:3px solid #ffc107;outline-offset:-3px;border-radius:12px;animation:foundPulse 1.2s ease-in-out infinite;position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){.rows .row.found{animation:none}}
 .acct-msg{margin-top:10px;font-size:14px}
 .acct-msg[data-kind="bad"]{color:var(--danger)}
 #gBtn{min-height:44px;display:flex;justify-content:flex-start}
@@ -1950,6 +1953,32 @@ $('rows').addEventListener('click', function(e){
   if(b && b.dataset.id) openSheet(b.dataset.id);
 });
 
+var foundIds = [], foundUntil = 0, foundTimer = 0, foundObs = null;
+function paintFound(){
+  var now = Date.now(), on = now < foundUntil, first = null;
+  document.querySelectorAll('#rows .row').forEach(function(r){
+    var hit = false;
+    if(on){
+      if(r.dataset.id && foundIds.indexOf(r.dataset.id) >= 0){
+        var box = r.closest('.shades');
+        hit = !box || !box.hidden;             // a shade inside a closed family: light up the family line instead
+      }else if(r.classList.contains('famhead')){
+        var ul = r.parentNode && r.parentNode.querySelector('.shades');
+        if(ul && ul.hidden){ hit = Array.prototype.some.call(ul.querySelectorAll('.row'), function(x){ return foundIds.indexOf(x.dataset.id) >= 0; }); }
+      }
+    }
+    if(r.classList.contains('found') !== hit) r.classList.toggle('found', hit);
+    if(hit && !first) first = r;
+  });
+  return first;
+}
+function markFound(ids){
+  foundIds = ids; foundUntil = Date.now() + 6000;
+  if(!foundObs){ foundObs = new MutationObserver(function(){ if(Date.now() < foundUntil) paintFound(); }); foundObs.observe($('rows'), { childList: true, subtree: true }); }
+  var f = paintFound();
+  if(f && f.scrollIntoView){ try{ f.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(e){ f.scrollIntoView(); } }
+  clearTimeout(foundTimer); foundTimer = setTimeout(function(){ foundUntil = 0; paintFound(); }, 6100);
+}
 $('findBtn').addEventListener('click', function(){
   var note = $('findNote'), text = $('findText');
   openScanner(function(code){
@@ -1958,6 +1987,7 @@ $('findBtn').addEventListener('click', function(){
     if(lots.length){
       // show the item in the list with its sell price. Staff tap the row if they want to edit it.
       $('search').value = lots[0].barcode || code; shown = 60; renderList(); $('search').scrollIntoView();
+      markFound(lots.map(function(l){ return l.id; }));
       text.textContent = 'Showing barcode ' + (lots[0].barcode || code) + '. Clear the search box to see everything.';
     }
     else { pendingCode = code; text.textContent = 'Barcode ' + code + ' is not in your list yet.'; $('findAdd').hidden = !(window.__canEdit && window.__canEdit()); }
