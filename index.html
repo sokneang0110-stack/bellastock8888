@@ -7,6 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Stockroom Count</title>
+<meta name="app-build" content="fb252952c334">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231b4fd8%27/%3E%3Cpath d=%27M7 9h2v14H7zM11 9h3v14h-3zM16 9h2v14h-2zM20 9h2v14h-2zM24 9h2v14h-2z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3135,6 +3136,25 @@ if(acc){
   if(tokenOk()) revalidate();
   else ensureGsi().then(function(ok){ if(ok) try{ window.google.accounts.id.prompt(); }catch(e){} });
 }
+})();
+</script>
+<script>
+/* update itself: when a newer version of this page is online, load it (never while a pop-up or the camera is open) */
+(function(){
+  var m = document.querySelector('meta[name="app-build"]'); if(!m) return;
+  var mine = m.content;
+  function busy(){ var a = ['sheet', 'scanner', 'acct'].map(function(i){ return document.getElementById(i); }); return a.some(function(e){ return e && !e.hidden; }); }
+  function check(){
+    if(document.hidden) return;
+    fetch(location.pathname, { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
+      var x = /<meta name="app-build" content="([0-9a-f]+)"/.exec(t);
+      if(!x || x[1] === mine) return;
+      try{ if(sessionStorage.getItem('appReload') === x[1]) return; }catch(e){}
+      (function go(){ if(busy()){ setTimeout(go, 5000); return; } try{ sessionStorage.setItem('appReload', x[1]); }catch(e){} location.reload(); })();
+    }).catch(function(){});
+  }
+  setTimeout(check, 3000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) check(); });
 })();
 </script>
 </html>
