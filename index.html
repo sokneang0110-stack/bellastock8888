@@ -352,6 +352,10 @@ input:disabled:not(.cal){opacity:.5}
 .calc-keys .k-fn{color:var(--muted)}
 .calc-keys .k-eq{background:var(--accent);border-color:var(--accent);color:#fff}
 .calc-keys .k-wide{grid-column:span 2}
+.view-note{display:none;margin:0 0 10px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--muted)}
+.viewonly .view-note{display:block}
+.viewonly #tabAdd,.viewonly #topAdd,.viewonly #findAdd{display:none!important}
+.viewonly .row{cursor:default}
 .acct-msg{margin-top:10px;font-size:14px}
 .acct-msg[data-kind="bad"]{color:var(--danger)}
 #gBtn{min-height:44px;display:flex;justify-content:flex-start}
@@ -378,7 +382,8 @@ input:disabled:not(.cal){opacity:.5}
         <label for="barcode">Barcode</label>
         <div class="inline">
           <input id="barcode" class="mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scan or type the number">
-          <button type="button" class="icon-btn scan" id="scanBtn" title="Scan barcode with the camera" aria-label="Scan barcode with the camera">\1</button>
+          <button type="button" class="icon-btn scan" id="scanBtn" title="Scan barcode with the camera" aria-label="Scan barcode with the camera">
+            <svg width="28" height="28" viewBox="0 0 34 34" fill="currentColor" aria-hidden="true"><rect x="3" y="7" width="2" height="20"/><rect x="7" y="7" width="4" height="20"/><rect x="13" y="7" width="2" height="20"/><rect x="17" y="7" width="3" height="20"/><rect x="22" y="7" width="2" height="20"/><rect x="26" y="7" width="5" height="20"/><line class="beam-line" x1="1" y1="17" x2="33" y2="17" stroke-width="2"/></svg></button>
         </div>
         <p class="status" id="scanStatus" role="status" data-kind="">Tap the barcode icon, point the camera at the barcode, and the number fills in by itself.</p>
       </div>
@@ -496,6 +501,7 @@ input:disabled:not(.cal){opacity:.5}
         <button type="button" class="btn calc-open" id="calcBtn" aria-label="Calculator"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg><span>Calculator</span></button>
       </div>
     </div>
+    <p class="view-note" id="viewNote">View only. Staff and owners: tap Sign in at the top to count or edit.</p>
     <div class="toolbar">
       <div class="search-wrap">
         <svg class="s-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -545,7 +551,7 @@ input:disabled:not(.cal){opacity:.5}
       <button type="button" class="btn btn-quiet btn-small" id="acctClose">Close</button>
     </div>
     <div id="acctSignedOut">
-      <p class="tiny">Sign in with Google if you are an owner. Staff do not need to sign in.</p>
+      <p class="tiny">Owners and staff: sign in with Google to count or edit items. Everyone else can look and see the sell price, but cannot change anything.</p>
       <div id="gBtn"></div>
       <p class="tiny" id="gNote"></p>
     </div>
@@ -572,19 +578,8 @@ input:disabled:not(.cal){opacity:.5}
         <ul class="ppl" id="pplList"></ul>
         <div class="acct-add">
           <input id="pplEmail" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Google email to add">
-          <select id="pplLevel" aria-label="Level for the new person">
-            <option value="sell">Sell price only</option>
-            <option value="owner">Owner</option>
-            <option value="none">No prices</option>
-          </select>
+          <select id="pplLevel" aria-label="Level for the new person"></select>
           <button type="button" class="btn btn-small" id="pplAdd">Add</button>
-        </div>
-        <div class="acct-sec">Everyone who does not sign in</div>
-        <div class="acct-def">
-          <select id="defLevel" aria-label="Level for people who do not sign in">
-            <option value="sell">Sell price only</option>
-            <option value="none">No prices</option>
-          </select>
         </div>
       </div>
     </div>
@@ -1960,9 +1955,12 @@ $('findBtn').addEventListener('click', function(){
   openScanner(function(code){
     $('findAdd').hidden = true; note.hidden = false;
     var lots = lotsFor(code);
-    if(lots.length > 1){ note.hidden = true; $('search').value = lots[0].barcode; shown = 60; renderList(); $('search').scrollIntoView(); }
-    else if(lots.length === 1){ note.hidden = true; openSheet(lots[0].id); }
-    else { pendingCode = code; text.textContent = 'Barcode ' + code + ' is not in your list yet.'; $('findAdd').hidden = false; }
+    if(lots.length){
+      // show the item in the list with its sell price. Staff tap the row if they want to edit it.
+      $('search').value = lots[0].barcode || code; shown = 60; renderList(); $('search').scrollIntoView();
+      text.textContent = 'Showing barcode ' + (lots[0].barcode || code) + '. Clear the search box to see everything.';
+    }
+    else { pendingCode = code; text.textContent = 'Barcode ' + code + ' is not in your list yet.'; $('findAdd').hidden = !(window.__canEdit && window.__canEdit()); }
   });
 });
 $('findAdd').addEventListener('click', function(){
@@ -2101,6 +2099,7 @@ document.addEventListener('click', function(e){
   if(!(e.target.closest && e.target.closest('.combo'))) eHideDrop();
 });
 function openSheet(id){
+  if(!canEdit()) return;   // look only: no edit page for people who are not signed in as staff or owner
   var it = items.get(id);
   if(!it) return;
   editId = id;
@@ -2223,7 +2222,15 @@ $('sheetPreviewBtn').addEventListener('click', function(){
 });
 
 /* views */
+function canEdit(){ return !!(window.__canEdit && window.__canEdit()); }
+document.documentElement.classList.add('viewonly');
+window.__applyMode = function(){
+  var ok = canEdit();
+  document.documentElement.classList.toggle('viewonly', !ok);
+  if(!ok){ if(currentView === 'add') showView('list'); if(!$('sheet').hidden) closeSheet(); }
+};
 function showView(name){
+  if(name === 'add' && !canEdit()) name = 'list';
   var list = name === 'list';
   currentView = list ? 'list' : 'add';
   $('view-add').hidden = list; $('view-list').hidden = !list;
@@ -2349,17 +2356,25 @@ function rowOf(id, v){
   return { id: id, barcode: v.barcode || '', name: v.name || '', qty: v.qty, expiry: v.expiry || '', noExpiry: !!v.noExpiry, brand: v.brand || '', batchCode: v.batchCode || '', expirySource: v.expirySource || '', family: v.family || '', updatedAt: v.updatedAt || '', photoId: v.photoId || '' };
 }
 var busy = false;
+function authTok(){ return window.__authToken ? window.__authToken() : ''; }
 async function flush(){
   var url = get(K_URL);
   if(!url){ tag(); return; }
   if(busy) return;
   var q = queue();
   if(!q.length){ say('Everything is already in your sheet.', 'good'); tag(); return; }
+  if(!authTok()){ say('Sign in as staff or owner to send your changes. They are kept on this phone.', 'bad'); tag(); return; }
   busy = true;
   try{
     while(q.length){
       var batch = q.slice(0, 80);
-      await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ phone: dev, ops: batch }) });
+      var pr = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ phone: dev, auth: authTok(), ops: batch }), redirect: 'follow' });
+      var txt = (await pr.text()).trim();
+      if(txt !== 'ok'){
+        var bj = null; try{ bj = JSON.parse(txt); }catch(e0){}
+        if(bj && bj.reason){ say(bj.reason === 'signin' ? 'Your sign in ended. Sign in again to send your changes.' : 'This email is not allowed to edit. Ask an owner to add you as staff.', 'bad'); busy = false; tag(); return; }
+        throw new Error('bad answer');
+      }
       q = queue().slice(batch.length); setQ(q); tag();   // re-read: new changes may have been added while sending
     }
     say('Sent to your sheet at ' + new Date().toLocaleTimeString() + '. Open the sheet to check.', 'good');
@@ -2410,8 +2425,9 @@ async function uploadPhoto(url, id){
   var blob = assets && await assets.getBlob(id);
   if(!blob) return false;
   var data = await shrink(blob);
-  await fetch(url, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ phone: dev, ops: [{ op: 'photo', id: id, data: data }] }) });
-  return true;
+  if(!authTok()) return false;
+  var pr = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ phone: dev, auth: authTok(), ops: [{ op: 'photo', id: id, data: data }] }), redirect: 'follow' });
+  return (await pr.text()).trim() === 'ok';
 }
 async function fetchPhoto(url, id){
   if(window.__photoUrl(id)) return true;
@@ -2503,6 +2519,7 @@ async function pull(){
     var toUpload = [], seen = {};
     Object.keys(local).forEach(function(id){
       var l = local[id], rr = remote[id], lu = String(l.updatedAt || '');
+      if(!authTok()) return;   // look only: nothing is sent from this phone
       if(l.photoId && !photoSet[l.photoId] && !seen[l.photoId]){ seen[l.photoId] = true; toUpload.push(l.photoId); }
       var same = rr && lu === String(rr.updatedAt || '');
       if(!rr || lu > String(rr.updatedAt || '') || (same && l.photoId && l.photoId !== (rr.photoId || ''))){ q.push({ op: 'upsert', row: rowOf(id, l) }); pushed++; }
@@ -2541,8 +2558,8 @@ tag();
 'use strict';
 var URL_ = window.__sheetUrl, CID = '411776794955-csbt0acf4s0v6vnuakp20frkn1kai38l.apps.googleusercontent.com';
 var K_ACC = 'stockroom-account';
-var LABEL = { owner: 'Owner', sell: 'Sell price only', none: 'No prices' };
-var LONG = { owner: 'Owner. Sees cost price and sell price.', sell: 'Sees sell price only.', none: 'Sees no prices.' };
+var LABEL = { owner: 'Owner', staff: 'Staff', sell: 'View only', none: 'View only' };
+var LONG = { owner: 'Owner. Can edit. Sees cost price and sell price.', staff: 'Staff. Can count and edit items. Sees the sell price, never the cost.', sell: 'View only. This email is not allowed to edit. Ask an owner to add you as staff.', none: 'View only. This email is not allowed to edit. Ask an owner to add you as staff.' };
 var token = '', acc = null, gsiReady = false, gsiTried = false;
 function $(id){ return document.getElementById(id); }
 function el(tag, cls, text){ var n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
@@ -2564,7 +2581,11 @@ function chip(){
   b.title = acc ? acc.email : 'Owner sign in';
   window.__access = acc ? { email: acc.email, level: acc.level, isMain: !!acc.isMain } : { email: '', level: 'default', isMain: false };
   document.dispatchEvent(new CustomEvent('access-change', { detail: window.__access }));
+  try{ if(window.__applyMode) window.__applyMode(); }catch(e){}
 }
+// Who may change items: only a good sign in from an owner or staff. Everyone else looks only.
+window.__canEdit = function(){ return !!(acc && tokenOk() && (acc.level === 'owner' || acc.level === 'staff')); };
+window.__authToken = function(){ return tokenOk() ? token : ''; };
 async function call(cmd, extra){
   var body = Object.assign({ cmd: cmd, auth: token }, extra || {});
   var res = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' });
@@ -2591,7 +2612,7 @@ async function onCredential(r){
     if(j.session) token = j.session;
     save(); chip();
     msg('');
-    render(); if(acc.isMain) loadPeople();
+    render(); if(acc.level === 'owner') loadPeople();
     loadPrices();
   }catch(e){ msg('Cannot reach the server. Check the internet and try again.', 'bad'); }
 }
@@ -2613,29 +2634,37 @@ function render(){
   $('acctSignedOut').hidden = inn; $('acctSignedIn').hidden = !inn;
   if(inn){
     $('acctEmail').textContent = acc.email; $('acctLevel').textContent = LONG[acc.level] || '';
-    $('acctAdmin').hidden = !acc.isMain;
+    $('acctAdmin').hidden = acc.level !== 'owner'; paintLevels();
     $('acctPrice').hidden = acc.level !== 'owner'; paintRate();
     var need = !tokenOk();
     $('acctRenew').hidden = !need;
     if(need){ $('gBtn').textContent = ''; showButton('gBtn2'); } else { $('gBtn2').textContent = ''; }
   } else { $('acctPrice').hidden = true; $('acctRenew').hidden = true; $('gBtn2').textContent = ''; showButton(); }
 }
+function paintLevels(){
+  var sel = $('pplLevel'); if(!sel) return;
+  var keep = sel.value; sel.textContent = '';
+  var list = ['staff']; if(acc && acc.isMain) list.push('owner'); list.push('sell');
+  list.forEach(function(l){ var o = el('option', null, l === 'staff' ? 'Staff (can edit)' : l === 'owner' ? 'Owner' : 'View only'); o.value = l; sel.appendChild(o); });
+  if(keep && list.indexOf(keep) >= 0) sel.value = keep;
+}
 function peopleList(j){
   var ul = $('pplList'); ul.textContent = '';
   var emails = Object.keys(j.people || {}).sort();
-  var me = el('li'); me.appendChild(el('span', 'em', j.email || acc.email)); me.appendChild(el('span', 'tiny', 'Main owner. Always an owner.')); ul.appendChild(me);
+  var me = el('li'); me.appendChild(el('span', 'em', j.email || acc.email)); me.appendChild(el('span', 'tiny', acc && acc.isMain ? 'Main owner. Always an owner.' : 'You (' + (LABEL[acc.level] || '') + ')')); ul.appendChild(me);
   emails.forEach(function(em){
     var li = el('li'); li.appendChild(el('span', 'em', em));
+    if(!(acc && acc.isMain) && j.people[em] === 'owner'){ li.appendChild(el('span', 'tiny', 'Owner. Only the main owner can change owners.')); ul.appendChild(li); return; }
     var sel = el('select'); sel.setAttribute('aria-label', 'Level for ' + em);
-    ['owner', 'sell', 'none'].forEach(function(l){ var o = el('option', null, LABEL[l]); o.value = l; if(j.people[em] === l) o.selected = true; sel.appendChild(o); });
+    var opts = ['staff']; if(acc && acc.isMain) opts.push('owner'); opts.push('sell');
+    opts.forEach(function(l){ var o = el('option', null, l === 'staff' ? 'Staff (can edit)' : l === 'owner' ? 'Owner' : 'View only'); o.value = l; if(j.people[em] === l || (l === 'sell' && j.people[em] === 'none')) o.selected = true; sel.appendChild(o); });
     sel.addEventListener('change', function(){ run('setPerson', { email: em, level: sel.value }); });
     var rm = el('button', 'btn btn-quiet btn-small', 'Remove'); rm.type = 'button';
-    rm.addEventListener('click', function(){ if(rm.dataset.sure){ run('removePerson', { email: em }); } else { rm.dataset.sure = '1'; rm.textContent = 'Tap again to remove'; setTimeout(function(){ rm.dataset.sure = ''; rm.textContent = 'Remove'; }, 3500); } });
+    rm.addEventListener('click', function(){ if(rm.dataset.sure){ run('removePerson', { email: em }); } else { rm.dataset.sure = '1'; rm.textContent = 'Tap again to remove'; setTimeout(function(){ rm.dataset.sure = ''; rm.textContent = 'Remove'; }, 3000); } });
     li.appendChild(sel); li.appendChild(rm); ul.appendChild(li);
   });
-  if(j.defaultLevel) $('defLevel').value = j.defaultLevel;
 }
-var REASON = { signin: 'Your sign in ended. Sign in again.', not_allowed: 'Only the main owner can change people.', bad_email: 'That email does not look right.', bad_level: 'That level is not allowed.', main_locked: 'The main owner cannot be changed.', unknown: 'Something went wrong.' };
+var REASON = { signin: 'Your sign in ended. Sign in again.', not_allowed: 'Only owners can change people.', main_only: 'Only the main owner can add or change owners.', bad_email: 'That email does not look right.', bad_level: 'That level is not allowed.', main_locked: 'The main owner cannot be changed.', unknown: 'Something went wrong.' };
 async function run(cmd, extra){
   if(!tokenOk()){ msg('Your sign in ended. Sign out, then sign in again.', 'bad'); return; }
   msg('Saving…');
@@ -2649,7 +2678,7 @@ function loadPeople(){ run('people'); }
 function open_(){
   $('acct').hidden = false; document.body.style.overflow = 'hidden'; msg('');
   render();
-  if(acc && acc.isMain && tokenOk()) loadPeople();
+  if(acc && acc.level === 'owner' && tokenOk()) loadPeople();
   if(acc && tokenOk() && !PR.loaded) loadPrices();
 }
 function close_(){ $('acct').hidden = true; document.body.style.overflow = ''; }
@@ -2667,7 +2696,6 @@ $('pplAdd').addEventListener('click', function(){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ msg('That email does not look right.', 'bad'); return; }
   run('setPerson', { email: em, level: $('pplLevel').value }).then(function(){ $('pplEmail').value = ''; });
 });
-$('defLevel').addEventListener('change', function(){ run('setDefault', { level: $('defLevel').value }); });
 
 /* ---------- prices (owner only; kept in the script's private storage, not in the sheet) ---------- */
 var PR = { loaded: false, sell: {}, cost: {}, rate: 0, rateAt: '', src: '', bank: null }, curItem = null, famSure = '';
@@ -2754,7 +2782,7 @@ function calcPaint(){
     usd.textContent = (neg ? '−' : '') + '$' + abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     khr.textContent = PR.rate ? (neg ? '−' : '') + riels(rielOf(abs, PR.rate)) : '';
   }
-  note.textContent = PR.rate ? 'Rate today: ' + riels(PR.rate).replace('៛', '') + '៛ for $1' + (PR.src === 'bank' ? ' (bank)' : PR.src === 'manual' ? ' (your rate)' : '') : 'Riel shows when an owner is signed in and today’s rate is set.';
+  note.textContent = PR.rate ? 'Rate today: ' + riels(PR.rate).replace('៛', '') + '៛ for $1' + (PR.src === 'bank' ? ' (bank)' : PR.src === 'manual' ? ' (your rate)' : '') : 'Riel shows when today’s rate is set.';
 }
 function calcKey(k){
   var last = CALC.slice(-1), isOp = /[+\-×÷]/.test(last), curNum = (CALC.match(/[\d.]+$/) || [''])[0];
@@ -2829,9 +2857,23 @@ function paintNoCost(){
   b.hidden = false; b.textContent = (noCostOn ? '✓ ' : '') + 'No cost price (' + n + ')'; b.classList.toggle('btn-primary', noCostOn);
 }
 function repaintList(){ try{ if(window.__rerender) window.__rerender(); }catch(e){} }
-function clearPrices(){ PR = { loaded: false, sell: {}, cost: {}, rate: 0, rateAt: '', src: '', bank: null }; $('pCost').value = ''; hidePanel(); repaint(); paintNoCost(); }
+function clearPrices(){ PR = { loaded: false, sell: {}, cost: {}, rate: 0, rateAt: '', src: '', bank: null }; $('pCost').value = ''; hidePanel(); repaint(); paintNoCost(); loadSell(); }
+// The sell price and today's rate are for everyone, signed in or not. The cost price is never in this answer.
+async function loadSell(){
+  if(acc && acc.level === 'owner' && tokenOk() && PR.loaded && Object.keys(PR.cost).length) return;
+  try{
+    var res = await fetch(URL_ + '?action=sell', { cache: 'no-store' });
+    var j = await res.json();
+    if(!j || !j.ok || !j.sell) return;
+    if(acc && acc.level === 'owner' && tokenOk() && PR.loaded) return;
+    PR = { loaded: true, sell: j.sell || {}, cost: {}, rate: Number(j.rate) || 0, rateAt: j.rateAt || '', src: j.rateSource || '', bank: j.bank || null };
+    repaint();
+  }catch(e){ /* offline: prices stay hidden until the next try */ }
+}
+window.__loadSell = loadSell;
+loadSell(); setInterval(function(){ if(!document.hidden) loadSell(); }, 5 * 60 * 1000);
 async function loadPrices(){
-  if(!acc || acc.level !== 'owner' || !tokenOk()) return;
+  if(!acc || acc.level !== 'owner' || !tokenOk()){ loadSell(); return; }
   try{
     var j = await call('prices');
     if(!j.ok || !j.canSee) return;
@@ -2990,7 +3032,7 @@ $('rateBank').addEventListener('click', async function(){
   }catch(e){ msg('Cannot reach the server. Nothing was changed.', 'bad'); }
 });
 setInterval(function(){
-  paintChip(); paintNoCost();
+  paintChip(); paintNoCost(); try{ if(window.__applyMode) window.__applyMode(); }catch(e){}
   if(acc && !tokenOk() && gsiReady){ try{ window.google.accounts.id.prompt(); }catch(e){} }
 }, 20000);
 chip();
@@ -3006,7 +3048,7 @@ async function revalidate(){
     acc.email = j.email; acc.level = j.level; acc.isMain = !!j.isMain;
     if(j.session){ acc.session = j.session; token = j.session; }
     save(); chip(); render();
-    if(acc.isMain) loadPeople();
+    if(acc.level === 'owner') loadPeople();
     loadPrices();
   }catch(e){ /* offline: keep the saved pass, try again next time */ }
 }
