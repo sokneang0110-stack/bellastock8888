@@ -355,6 +355,7 @@ input:disabled:not(.cal){opacity:.5}
 .view-note{display:none;margin:0 0 10px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--muted)}
 .viewonly #tabAdd,.viewonly #topAdd,.viewonly #findAdd,.viewonly #exportBtn,.viewonly #calcBtn,.viewonly #calcBack{display:none!important}
 .viewonly .row{cursor:default}
+.viewonly #outStock,.viewonly .chip-row{display:none!important}
 .rows .row.famhead .info .tiny{display:none!important}
 /* the barcode number is not shown in the item list (it stays in search and in the edit page) */
 .rows .code,.colhead .c-code{display:none!important}
@@ -2781,7 +2782,7 @@ function combinedFilter(){
   var fs = [];
   if(noCostOn) fs.push(function(it){ return PR.cost[keyOf(it)] === undefined; });
   if(noSellOn) fs.push(function(it){ return PR.sell[keyOf(it)] === undefined; });
-  if(outOn) fs.push(isOut);
+  if(outOn && !document.documentElement.classList.contains('viewonly')) fs.push(isOut);
   if(!fs.length) return null;
   return function(it){ for(var i = 0; i < fs.length; i++){ if(!fs[i](it)) return false; } return true; };
 }
