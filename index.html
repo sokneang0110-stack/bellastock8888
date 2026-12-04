@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Stockroom Count</title>
-<meta name="app-build" content="1bb036dd3dfa">
+<meta name="app-build" content="eaa373c5fb5f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231b4fd8%27/%3E%3Cpath d=%27M7 9h2v14H7zM11 9h3v14h-3zM16 9h2v14h-2zM20 9h2v14h-2zM24 9h2v14h-2z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2011,7 +2011,7 @@ function markFound(ids, codes){
 $('findBtn').addEventListener('click', function(){
   var note = $('findNote'), text = $('findText');
   openScanner(function(code){
-    $('findAdd').hidden = true; note.hidden = false;
+    $('findAdd').hidden = true; note.hidden = true;
     var lots = lotsFor(code);
     if(lots.length){
       // show the item in the list with its sell price. Staff tap the row if they want to edit it.
@@ -2022,9 +2022,8 @@ $('findBtn').addEventListener('click', function(){
         if(box && box.hidden){ var h = box.parentNode.querySelector('.famhead'); if(h) h.click(); }
       });
       markFound(lots.map(function(l){ return l.id; }), lots.map(function(l){ return l.barcode || ''; }));
-      text.textContent = 'Showing barcode ' + (lots[0].barcode || code) + '. Clear the search box to see everything.';
     }
-    else { pendingCode = code; text.textContent = 'Barcode ' + code + ' is not in your list yet.'; $('findAdd').hidden = !(window.__canEdit && window.__canEdit()); }
+    else { pendingCode = code; note.hidden = false; text.textContent = 'Barcode ' + code + ' is not in your list yet.'; $('findAdd').hidden = !(window.__canEdit && window.__canEdit()); }
   });
 });
 $('findAdd').addEventListener('click', function(){
