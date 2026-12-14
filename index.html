@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Stockroom Count</title>
-<meta name="app-build" content="b470de2b1e1f">
+<meta name="app-build" content="4828a3560bc7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231b4fd8%27/%3E%3Cpath d=%27M7 9h2v14H7zM11 9h3v14h-3zM16 9h2v14h-2zM20 9h2v14h-2zM24 9h2v14h-2z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1840,6 +1840,12 @@ function famEl(g, force){
   return li;
 }
 window.__allItems = function(){ return Array.from(items.values()); };
+window.__lotsFor = lotsFor;
+window.__setQty = async function(id, qty){
+  var it = items.get(id); if(!it || !db) throw new Error('item not found');
+  var o = Object.assign({}, it, { qty: Math.max(0, Math.floor(Number(qty) || 0)), updatedAt: new Date().toISOString() }); delete o.id;
+  await db.collection('items').doc(id).set(o);
+};
 window.__rerender = function(){ renderList(); };
 var BRAND_PREFIX = [['bath & body works','Bath & Body Works'],['bath & body','Bath & Body Works'],['mary & may','Mary & May'],['beauty of joseon','Beauty of Joseon'],['the face shop','The Face Shop'],['the ordinary','The Ordinary'],['dr. althea','Dr. Althea'],['some by mi','SOME BY MI'],['ph japan','PH Japan'],['skin aqua','Skin Aqua']];
 function brandLabelOf(name){
@@ -3143,7 +3149,7 @@ if(acc){
 (function(){
   var m = document.querySelector('meta[name="app-build"]'); if(!m) return;
   var mine = m.content;
-  function busy(){ var a = ['sheet', 'scanner', 'acct'].map(function(i){ return document.getElementById(i); }); return a.some(function(e){ return e && !e.hidden; }); }
+  function busy(){ var a = ['sheet', 'scanner', 'acct', 'biz'].map(function(i){ return document.getElementById(i); }); return a.some(function(e){ return e && !e.hidden; }); }
   function check(){
     if(document.hidden) return;
     fetch(location.pathname, { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
@@ -3155,6 +3161,502 @@ if(acc){
   }
   setTimeout(check, 3000);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) check(); });
+})();
+</script>
+<script>
+window.__BIZ_CSS = "#bizTab{display:none}\nbody[data-owner=\"1\"] #bizTab{display:flex}\n.bz{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);font:14px var(--font-body);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}\n.bz[hidden]{display:none!important}\n.bz-top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line)}\n.bz-top h2{margin:0;font:700 18px var(--font-display);flex:1}\n.bz-tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}\n.bz-tabs button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:8px 14px;font:600 14px var(--font-body);cursor:pointer;min-height:40px}\n.bz-tabs button[aria-current=\"true\"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}\n.bz-body{flex:1;overflow:auto;padding:14px 14px calc(30px + env(safe-area-inset-bottom,0px));max-width:860px;width:100%;margin:0 auto;box-sizing:border-box}\n.bz h3{margin:18px 0 8px;font:700 15px var(--font-display)}\n.bz h3:first-child{margin-top:0}\n.bz-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}\n.bz-row{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin:0 0 8px;cursor:pointer;width:100%;text-align:left;color:var(--ink);font:inherit;box-sizing:border-box}\n.bz-row .main{flex:1;min-width:0}\n.bz-row .t{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.bz-row .s{color:var(--muted);font-size:13px}\n.bz-row .r{font-weight:700;white-space:nowrap}\n.bz-b{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;border:1px solid var(--line)}\n.bz-b.paid{color:var(--good);border-color:var(--good)}\n.bz-b.unpaid{color:var(--warn);border-color:var(--warn)}\n.bz-b.cancel{color:var(--danger);border-color:var(--danger)}\n.bz-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:600 15px var(--font-body);cursor:pointer}\n.bz-btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}\n.bz-btn.dan{color:var(--danger);border-color:var(--danger)}\n.bz-btn.sm{min-height:36px;padding:4px 12px;font-size:14px}\n.bz-btn:disabled{opacity:.5;cursor:default}\n.bz-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}\n.bz label{display:block;font-weight:600;margin:10px 0 4px}\n.bz-in{width:100%;box-sizing:border-box;height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:16px var(--font-body)}\ntextarea.bz-in{height:auto;min-height:70px;padding:10px 12px}\n.bz-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n.bz-line{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:10px 0;border-top:1px solid var(--line)}\n.bz-line:first-child{border-top:0}\n.bz-line .nm{font-weight:700}\n.bz-line .sub{color:var(--muted);font-size:13px}\n.bz-q{display:flex;gap:6px;align-items:center}\n.bz-q input{width:70px}\n.bz-msg{padding:10px 12px;border-radius:10px;background:var(--surface-2);color:var(--muted);margin:8px 0}\n.bz-msg.err{color:var(--danger);background:transparent;border:1px solid var(--danger)}\n.bz-big{font:700 22px var(--font-display)}\n.bz-kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line)}\n.bz-kv:first-child{border-top:0}\n.bz-kv.tot{font-weight:700;font-size:16px}\n.bz-pick{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}\n.bz-pick button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:10px 12px;border:0;border-top:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}\n.bz-pick button:first-child{border-top:0}\n.bz-sw{display:flex;align-items:center;gap:10px;margin:10px 0}\n.bz-sw input{width:22px;height:22px}\n.bz img.pic{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}\n@media(max-width:420px){.bz-two{grid-template-columns:1fr}}\n";
+/* Version 2: Business screens. Owner only. Nothing here is built for anyone else. */
+(function(){
+'use strict';
+var D = document, $ = function(id){ return D.getElementById(id); };
+var B = null, tab = 'inv', sub = null, busy = false, flash = '', draft = null, picUrl = '';
+var DEF = { shop: 'Bella Store', phone: '069 622 207', khqr: 'TY SOKNEANG', sources: ['Facebook', 'Telegram', 'TikTok', 'Walk-in', 'Friend'], couriers: ['VET', 'J&T', 'Capitol'], salesOn: true };
+
+function isOwner(){ var a = window.__access; return !!(a && a.level === 'owner' && window.__authToken && window.__authToken()); }
+async function api(cmd, extra){
+  var tok = window.__authToken ? window.__authToken() : '';
+  if(!tok) throw new Error('Please sign in again.');
+  var res = await fetch(window.__sheetUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ cmd: cmd, auth: tok }, extra || {})), redirect: 'follow' });
+  var j = await res.json();
+  if(!j.ok) throw new Error(j.reason === 'not_allowed' ? 'Only the owner can use this.' : (j.reason === 'signin' ? 'Please sign in again.' : 'Could not save (' + (j.reason || 'error') + ').'));
+  return j;
+}
+function h(tag, props){
+  var n = D.createElement(tag);
+  if(props) Object.keys(props).forEach(function(k){
+    var v = props[k]; if(v === null || v === undefined || v === false) return;
+    if(k === 'class') n.className = v; else if(k === 'text') n.textContent = v; else if(k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : v);
+  });
+  for(var i = 2; i < arguments.length; i++){ var c = arguments[i]; if(c === null || c === undefined || c === false) continue; n.appendChild(typeof c === 'string' ? D.createTextNode(c) : c); }
+  return n;
+}
+function money(n){ n = Number(n) || 0; return (n < 0 ? '-$' : '$') + (Math.round(Math.abs(n) * 100) / 100).toFixed(2); }
+function num(v){ var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; }
+function today(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function uid(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function S(){ var m = (B && B.settings || []).filter(function(x){ return x.id === 'main'; })[0] || {}; var o = {}; Object.keys(DEF).forEach(function(k){ o[k] = m[k] !== undefined ? m[k] : DEF[k]; }); return o; }
+function img(id){ var m = (B && B.settings || []).filter(function(x){ return x.id === id; })[0]; return m ? m.data : ''; }
+function byId(list, id){ return (list || []).filter(function(x){ return x.id === id; })[0] || null; }
+function invTotal(inv){ var t = 0; (inv.lines || []).forEach(function(l){ t += l.qty * l.price; }); return t + (Number(inv.delFee) || 0); }
+function invCost(inv){ var t = 0; (inv.lines || []).forEach(function(l){ t += l.qty * (Number(l.cost) || 0); }); return t; }
+function liveInv(){ return (B.invoices || []).filter(function(i){ return i.status !== 'cancelled'; }); }
+function sortNew(a, b){ return String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id)); }
+
+/* ---- shell ---- */
+function build(){
+  if($('biz')) return;
+  var st = D.createElement('style'); st.textContent = window.__BIZ_CSS; D.head.appendChild(st);
+  var root = h('div', { id: 'biz', class: 'bz', hidden: true, role: 'dialog', 'aria-label': 'Business' },
+    h('div', { class: 'bz-top' }, h('h2', { text: 'Business' }), h('button', { type: 'button', class: 'bz-btn sm', id: 'bizClose', text: 'Close' })),
+    h('div', { class: 'bz-tabs', id: 'bizTabs' }),
+    h('div', { class: 'bz-body', id: 'bizBody' }));
+  D.body.appendChild(root);
+  $('bizClose').addEventListener('click', closeBiz);
+  var nav = D.querySelector('.tabs .inner');
+  var b = h('button', { type: 'button', class: 'tab', id: 'bizTab', 'aria-current': 'false' },
+    '<svg>', 'Business');
+  b.textContent = ''; b.insertAdjacentHTML('afterbegin', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16v12H4zM9 7V5h6v2M4 13h16"/></svg> Business');
+  b.addEventListener('click', openBiz);
+  nav.appendChild(b);
+}
+var TABS = [['inv', 'Invoices'], ['cust', 'Customers'], ['drop', 'Drop ship'], ['money', 'Money'], ['spend', 'Spending'], ['log', 'Stock log'], ['set', 'Settings']];
+function drawTabs(){
+  var t = $('bizTabs'); t.textContent = '';
+  TABS.forEach(function(x){ t.appendChild(h('button', { type: 'button', 'aria-current': tab === x[0] ? 'true' : 'false', text: x[1], onclick: function(){ tab = x[0]; sub = null; draft = null; picUrl = ''; flash = ''; render(); } })); });
+}
+async function openBiz(){
+  if(!isOwner()) return;
+  $('biz').hidden = false; flash = '';
+  render();
+  await reload();
+}
+function closeBiz(){ $('biz').hidden = true; }
+async function reload(){
+  var body = $('bizBody');
+  if(!B) body.textContent = 'Loading…';
+  try{ var j = await api('bizAll'); B = j; }catch(e){ if(!B){ body.textContent = ''; body.appendChild(h('div', { class: 'bz-msg err', text: e.message })); body.appendChild(h('button', { type: 'button', class: 'bz-btn', text: 'Try again', onclick: reload })); return; } flash = e.message; }
+  render();
+}
+function render(){
+  if(!$('biz') || $('biz').hidden) return;
+  drawTabs();
+  var body = $('bizBody'); body.textContent = '';
+  if(!B){ body.textContent = 'Loading…'; return; }
+  if(flash){ body.appendChild(h('div', { class: 'bz-msg err', text: flash })); }
+  var f = { inv: vInvoices, cust: vCustomers, drop: vDrop, money: vMoney, spend: vSpend, log: vLog, set: vSettings }[tab];
+  body.appendChild(f());
+  body.scrollTop = 0;
+}
+async function put(col, rec){ var j = await api('bizPut', { col: col, rec: rec }); var arr = B[col] || (B[col] = []); var i = arr.findIndex(function(x){ return x.id === j.rec.id; }); if(i >= 0) arr[i] = j.rec; else arr.push(j.rec); return j.rec; }
+async function del(col, id){ await api('bizDel', { col: col, id: id }); B[col] = (B[col] || []).filter(function(x){ return x.id !== id; }); }
+async function guard(fn){ if(busy) return; busy = true; flash = ''; try{ await fn(); }catch(e){ flash = e.message || 'Something went wrong.'; } busy = false; render(); }
+
+/* ---- invoices ---- */
+function badge(inv){ return inv.status === 'cancelled' ? h('span', { class: 'bz-b cancel', text: 'Cancelled' }) : (inv.paid ? h('span', { class: 'bz-b paid', text: 'Paid' }) : h('span', { class: 'bz-b unpaid', text: 'Not paid' })); }
+function vInvoices(){
+  if(draft) return vEditor();
+  if(sub && sub.inv) return vInvoice(byId(B.invoices, sub.inv));
+  var w = h('div'), s = S();
+  w.appendChild(h('div', { class: 'bz-actions' }, h('button', { type: 'button', class: 'bz-btn pri', text: '+ New invoice', disabled: !s.salesOn, onclick: function(){ draft = newDraft(); render(); } })));
+  if(!s.salesOn) w.appendChild(h('div', { class: 'bz-msg', text: 'Sales input is OFF (see Settings). Turn it on to make new invoices.' }));
+  var list = (B.invoices || []).slice().sort(sortNew);
+  if(!list.length) w.appendChild(h('div', { class: 'bz-msg', text: 'No invoices yet.' }));
+  list.forEach(function(inv){
+    var c = byId(B.customers, inv.customerId);
+    w.appendChild(h('button', { type: 'button', class: 'bz-row', onclick: function(){ sub = { inv: inv.id }; render(); } },
+      h('div', { class: 'main' }, h('div', { class: 't', text: inv.no + ' · ' + (c ? c.name : (inv.customerName || 'No name')) }), h('div', { class: 's', text: inv.date + ' · ' + (inv.lines || []).length + ' item(s)' })),
+      h('div', { style: 'text-align:right' }, h('div', { class: 'r', text: money(invTotal(inv)) }), badge(inv))));
+  });
+  return w;
+}
+function newDraft(){ return { date: today(), customerId: '', newCust: null, lines: [], courier: '', delFee: '', delCost: '', paid: false, note: '', q: '', dropOpen: false, err: '' }; }
+function stockOf(line){ var ls = lotsOfLine(line), t = 0; ls.forEach(function(it){ t += Number(it.qty) || 0; }); return t; }
+function lotsOfLine(l){
+  if(l.barcode && window.__lotsFor){ var a = window.__lotsFor(l.barcode); if(a.length) return a; }
+  var one = (window.__allItems() || []).filter(function(x){ return x.id === l.itemId; })[0]; return one ? [one] : [];
+}
+function pickItems(q){
+  q = String(q || '').trim().toLowerCase(); if(q.length < 2) return [];
+  var seen = {}, out = [];
+  (window.__allItems() || []).forEach(function(it){
+    var key = it.barcode || it.id; if(seen[key]) return;
+    if(String(it.name || '').toLowerCase().indexOf(q) >= 0 || String(it.barcode || '').indexOf(q) >= 0){ seen[key] = true; out.push(it); }
+  });
+  return out.slice(0, 12);
+}
+function vEditor(){
+  var d = draft, s = S(), w = h('div');
+  w.appendChild(h('h3', { text: 'New invoice' }));
+  if(d.err) w.appendChild(h('div', { class: 'bz-msg err', text: d.err }));
+  // customer
+  var card = h('div', { class: 'bz-card' });
+  card.appendChild(h('label', { text: 'Customer' }));
+  var sel = h('select', { class: 'bz-in', onchange: function(e){ d.customerId = e.target.value; d.newCust = e.target.value === '__new' ? { name: '', phone: '', address: '', source: '' } : null; if(d.customerId === '__new') d.customerId = ''; render(); } },
+    h('option', { value: '', text: 'Choose customer…' }), h('option', { value: '__new', text: '+ New customer' }));
+  (B.customers || []).slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); }).forEach(function(c){ var o = h('option', { value: c.id, text: c.name + (c.phone ? ' · ' + c.phone : '') }); if(c.id === d.customerId) o.selected = true; sel.appendChild(o); });
+  if(d.newCust) sel.value = '__new';
+  card.appendChild(sel);
+  if(d.newCust){
+    card.appendChild(fld('Name', d.newCust.name, function(v){ d.newCust.name = v; }));
+    card.appendChild(fld('Phone', d.newCust.phone, function(v){ d.newCust.phone = v; }, 'tel'));
+    card.appendChild(fld('Address', d.newCust.address, function(v){ d.newCust.address = v; }));
+    card.appendChild(srcSel(d.newCust.source, function(v){ d.newCust.source = v; }));
+  } else if(d.customerId){
+    var c0 = byId(B.customers, d.customerId); if(c0 && !c0.source) { card.appendChild(srcSel('', function(v){ d.fixSource = v; })); }
+    else if(c0) card.appendChild(h('div', { class: 's bz-msg', text: 'Came from: ' + c0.source + (c0.address ? ' · ' + c0.address : '') }));
+  }
+  w.appendChild(card);
+  // lines
+  w.appendChild(h('h3', { text: 'Items' }));
+  var lc = h('div', { class: 'bz-card' });
+  if(!d.lines.length) lc.appendChild(h('div', { class: 's', style: 'color:var(--muted)', text: 'No items yet. Search below to add.' }));
+  d.lines.forEach(function(l, i){
+    var av = l.type === 'shop' ? stockOf(l) : null;
+    lc.appendChild(h('div', { class: 'bz-line' },
+      h('div', null, h('div', { class: 'nm', text: l.name }), h('div', { class: 'sub', text: (l.type === 'shop' ? 'Shop · in stock ' + av : 'Drop ship' + (l.supplier ? ' · ' + l.supplier : '')) + ' · cost ' + money(l.cost) })),
+      h('button', { type: 'button', class: 'bz-btn sm dan', text: 'Remove', onclick: function(){ d.lines.splice(i, 1); render(); } }),
+      h('div', { class: 'bz-q' }, h('span', { text: 'Qty' }), h('input', { class: 'bz-in', type: 'number', inputmode: 'numeric', min: '1', value: l.qty, onchange: function(e){ l.qty = Math.max(1, Math.floor(num(e.target.value)) || 1); render(); } })),
+      h('div', { class: 'bz-q' }, h('span', { text: 'Price $' }), h('input', { class: 'bz-in', type: 'number', inputmode: 'decimal', step: '0.01', value: l.price, onchange: function(e){ l.price = num(e.target.value); render(); } }))));
+  });
+  w.appendChild(lc);
+  var sc = h('div', { class: 'bz-card' });
+  sc.appendChild(h('label', { text: 'Add shop item (name or barcode)' }));
+  var inp = h('input', { class: 'bz-in', type: 'search', value: d.q, placeholder: 'Type 2 letters or scan code…', oninput: function(e){ d.q = e.target.value; drawPicks(); } });
+  sc.appendChild(inp);
+  var pk = h('div', { id: 'bizPicks' }); sc.appendChild(pk);
+  function drawPicks(){
+    pk.textContent = ''; var r = pickItems(d.q); if(!r.length) return;
+    var box = h('div', { class: 'bz-pick' });
+    r.forEach(function(it){
+      var tot = 0; (it.barcode ? window.__lotsFor(it.barcode) : [it]).forEach(function(x){ tot += Number(x.qty) || 0; });
+      var sp = window.__priceNum ? window.__priceNum(it) : null, cp = window.__priceNum ? window.__priceNum(it, 'cost') : null;
+      box.appendChild(h('button', { type: 'button', onclick: function(){
+        var ex = d.lines.filter(function(l){ return l.type === 'shop' && (l.barcode ? l.barcode === it.barcode : l.itemId === it.id); })[0];
+        if(ex) ex.qty += 1; else d.lines.push({ type: 'shop', itemId: it.id, barcode: it.barcode || '', name: it.name, qty: 1, price: sp || 0, cost: cp || 0 });
+        d.q = ''; render();
+      } }, h('span', { text: it.name }), h('span', { style: 'color:var(--muted);white-space:nowrap', text: 'stock ' + tot + (sp ? ' · ' + money(sp) : '') })));
+    });
+    pk.appendChild(box);
+  }
+  drawPicks();
+  sc.appendChild(h('div', { class: 'bz-actions' }, h('button', { type: 'button', class: 'bz-btn sm', text: d.dropOpen ? 'Hide drop ship' : '+ Add drop-ship item', onclick: function(){ d.dropOpen = !d.dropOpen; render(); } })));
+  if(d.dropOpen){
+    var dl = (B.dropitems || []);
+    if(dl.length){
+      var box2 = h('div', { class: 'bz-pick' });
+      dl.forEach(function(x){ box2.appendChild(h('button', { type: 'button', onclick: function(){ d.lines.push({ type: 'drop', dropId: x.id, name: x.name, supplier: x.supplier || '', qty: 1, price: Number(x.sell) || 0, cost: Number(x.cost) || 0 }); d.dropOpen = false; render(); } }, h('span', { text: x.name + (x.supplier ? ' · ' + x.supplier : '') }), h('span', { style: 'color:var(--muted)', text: money(x.sell) }))); });
+      sc.appendChild(box2);
+    } else sc.appendChild(h('div', { class: 'bz-msg', text: 'No drop-ship items saved yet. Add them in the Drop ship tab.' }));
+  }
+  w.appendChild(sc);
+  // delivery
+  w.appendChild(h('h3', { text: 'Delivery' }));
+  var dc = h('div', { class: 'bz-card' });
+  var cs = h('select', { class: 'bz-in', onchange: function(e){ d.courier = e.target.value; } }, h('option', { value: '', text: 'No delivery / pick up' }));
+  s.couriers.forEach(function(x){ var o = h('option', { value: x, text: x }); if(x === d.courier) o.selected = true; cs.appendChild(o); });
+  dc.appendChild(h('label', { text: 'Delivery company' })); dc.appendChild(cs);
+  dc.appendChild(h('div', { class: 'bz-two' },
+    h('div', null, h('label', { text: 'Customer pays $' }), h('input', { class: 'bz-in', type: 'number', inputmode: 'decimal', step: '0.01', value: d.delFee, onchange: function(e){ d.delFee = e.target.value; render(); } })),
+    h('div', null, h('label', { text: 'I pay the courier $' }), h('input', { class: 'bz-in', type: 'number', inputmode: 'decimal', step: '0.01', value: d.delCost, onchange: function(e){ d.delCost = e.target.value; render(); } }))));
+  dc.appendChild(h('div', { class: 's', style: 'color:var(--muted);margin-top:6px', text: 'Example: customer pays $1.50, courier costs you $2.00, so you lose $0.50 on delivery. Money tab shows this.' }));
+  w.appendChild(dc);
+  // total
+  var sum = 0; d.lines.forEach(function(l){ sum += l.qty * l.price; });
+  var fee = num(d.delFee), tot = sum + fee;
+  var tc = h('div', { class: 'bz-card' },
+    h('div', { class: 'bz-kv' }, h('span', { text: 'Items' }), h('span', { text: money(sum) })),
+    h('div', { class: 'bz-kv' }, h('span', { text: 'Delivery' }), h('span', { text: money(fee) })),
+    h('div', { class: 'bz-kv tot' }, h('span', { text: 'Total' }), h('span', { text: money(tot) })));
+  w.appendChild(tc);
+  var dt = fld('Date', d.date, function(v){ d.date = v; }, 'date'); w.appendChild(dt);
+  w.appendChild(fld('Note (optional)', d.note, function(v){ d.note = v; }));
+  w.appendChild(h('label', { class: 'bz-sw' }, h('input', { type: 'checkbox', checked: d.paid ? true : null, onchange: function(e){ d.paid = e.target.checked; } }), h('span', { text: 'Already paid' })));
+  w.appendChild(h('div', { class: 'bz-actions' },
+    h('button', { type: 'button', class: 'bz-btn pri', text: 'Save invoice', onclick: saveInvoice }),
+    h('button', { type: 'button', class: 'bz-btn', text: 'Cancel', onclick: function(){ draft = null; render(); } })));
+  return w;
+}
+function fld(label, val, on, type){
+  return h('div', null, h('label', { text: label }), h('input', { class: 'bz-in', type: type || 'text', value: val || '', oninput: function(e){ on(e.target.value); } }));
+}
+function srcSel(cur, on){
+  var s = S(), sel = h('select', { class: 'bz-in', onchange: function(e){ on(e.target.value); } }, h('option', { value: '', text: 'Came from… (required)' }));
+  s.sources.forEach(function(x){ var o = h('option', { value: x, text: x }); if(x === cur) o.selected = true; sel.appendChild(o); });
+  return h('div', null, h('label', { text: 'Came from' }), sel);
+}
+function planCuts(lines){
+  var virt = {}, err = '';
+  lines.forEach(function(l){
+    l.cuts = []; if(l.type !== 'shop') return;
+    var left = l.qty;
+    lotsOfLine(l).forEach(function(it){
+      if(left <= 0) return;
+      var a = virt[it.id] !== undefined ? virt[it.id] : (Number(it.qty) || 0);
+      if(a <= 0) return;
+      var t = Math.min(a, left); virt[it.id] = a - t; left -= t;
+      l.cuts.push({ id: it.id, qty: t, expiry: it.expiry || '', noExpiry: !!it.noExpiry });
+    });
+    if(left > 0 && !err) err = 'Not enough stock for ' + l.name + ' (short by ' + left + ').';
+  });
+  return err;
+}
+function saveInvoice(){
+  guard(async function(){
+    var d = draft; d.err = '';
+    if(!d.lines.length){ d.err = 'Add at least one item.'; return; }
+    var cust = null;
+    if(d.newCust){
+      if(!d.newCust.name.trim()){ d.err = 'Enter the customer name.'; return; }
+      if(!d.newCust.source){ d.err = 'Choose where the customer came from.'; return; }
+    } else if(!d.customerId){ d.err = 'Choose a customer, or add a new one.'; return; }
+    else { cust = byId(B.customers, d.customerId); if(!cust.source && !d.fixSource){ d.err = 'Choose where this customer came from.'; return; } }
+    for(var i = 0; i < d.lines.length; i++){ if(!(d.lines[i].qty >= 1)){ d.err = 'Check the quantity.'; return; } if(!(d.lines[i].price >= 0)){ d.err = 'Check the price.'; return; } }
+    var lines = JSON.parse(JSON.stringify(d.lines));
+    var perr = planCuts(lines); if(perr){ d.err = perr; return; }
+    if(d.newCust){ cust = await put('customers', { id: uid('C'), name: d.newCust.name.trim(), phone: d.newCust.phone.trim(), address: d.newCust.address.trim(), source: d.newCust.source, created: today() }); }
+    else if(!cust.source && d.fixSource){ cust.source = d.fixSource; cust = await put('customers', cust); }
+    lines.forEach(function(l){ delete l.dropId; });
+    var inv = await put('invoices', { date: d.date || today(), customerId: cust.id, customerName: cust.name, source: cust.source, lines: lines, courier: d.courier, delFee: num(d.delFee), delCost: num(d.delCost), paid: !!d.paid, status: 'active', note: d.note.trim() });
+    var cutErr = await applyCuts(inv, 'sold');
+    draft = null; sub = { inv: inv.id }; picUrl = '';
+    if(cutErr) flash = 'Invoice saved, but: ' + cutErr;
+  });
+}
+async function applyCuts(inv, type){
+  var errs = [], sign = type === 'sold' ? -1 : 1;
+  for(var i = 0; i < inv.lines.length; i++){
+    var l = inv.lines[i]; if(l.type !== 'shop') continue;
+    for(var j = 0; j < (l.cuts || []).length; j++){
+      var c = l.cuts[j], it = window.__peekItem ? window.__peekItem(c.id) : null;
+      if(!it){ errs.push(l.name + ' lot not found, stock not changed'); continue; }
+      var nq = Math.max(0, (Number(it.qty) || 0) + sign * c.qty);
+      try{ await window.__setQty(c.id, nq); }catch(e){ errs.push(l.name + ' stock not saved'); continue; }
+      try{ await put('stocklog', { id: uid('L'), date: today(), type: type, invoice: inv.no, name: l.name, qty: c.qty, lot: c.id, expiry: c.noExpiry ? 'no expiry' : c.expiry, before: Number(it.qty) || 0, after: nq }); }catch(e){}
+    }
+  }
+  return errs.join('; ');
+}
+function vInvoice(inv){
+  var w = h('div');
+  if(!inv){ w.appendChild(h('div', { class: 'bz-msg', text: 'Invoice not found.' })); return w; }
+  var c = byId(B.customers, inv.customerId);
+  w.appendChild(h('div', { class: 'bz-actions' }, h('button', { type: 'button', class: 'bz-btn sm', text: '← All invoices', onclick: function(){ sub = null; picUrl = ''; render(); } })));
+  var head = h('div', { class: 'bz-card' }, h('div', { class: 'bz-big', text: inv.no }), h('div', { class: 's', text: inv.date }), h('div', { style: 'margin-top:6px' }, badge(inv)));
+  w.appendChild(head);
+  w.appendChild(h('div', { class: 'bz-card' },
+    h('div', { class: 'nm', style: 'font-weight:700', text: c ? c.name : inv.customerName }),
+    c && c.phone ? h('div', { class: 's', text: c.phone }) : null, c && c.address ? h('div', { class: 's', text: c.address }) : null,
+    h('div', { class: 's', text: 'Came from: ' + (inv.source || '-') })));
+  var lc = h('div', { class: 'bz-card' });
+  inv.lines.forEach(function(l){ lc.appendChild(h('div', { class: 'bz-kv' }, h('span', { text: l.qty + ' × ' + l.name + (l.type === 'drop' ? ' (drop ship)' : '') }), h('span', { text: money(l.qty * l.price) }))); });
+  if(inv.delFee || inv.courier) lc.appendChild(h('div', { class: 'bz-kv' }, h('span', { text: 'Delivery' + (inv.courier ? ' (' + inv.courier + ')' : '') }), h('span', { text: money(inv.delFee) })));
+  lc.appendChild(h('div', { class: 'bz-kv tot' }, h('span', { text: 'Total' }), h('span', { text: money(invTotal(inv)) })));
+  w.appendChild(lc);
+  if(inv.note) w.appendChild(h('div', { class: 'bz-msg', text: 'Note: ' + inv.note }));
+  var acts = h('div', { class: 'bz-actions' });
+  if(inv.status !== 'cancelled'){
+    acts.appendChild(h('button', { type: 'button', class: 'bz-btn', text: inv.paid ? 'Mark NOT paid' : 'Mark as paid', onclick: function(){ guard(async function(){ inv.paid = !inv.paid; await put('invoices', inv); }); } }));
+    acts.appendChild(h('button', { type: 'button', class: 'bz-btn pri', text: 'Make picture', onclick: function(){ guard(async function(){ picUrl = await drawPicture(inv); }); } }));
+    acts.appendChild(h('button', { type: 'button', class: 'bz-btn dan', text: 'Cancel invoice', onclick: function(){ sub = { inv: inv.id, confirm: true }; render(); } }));
+  }
+  w.appendChild(acts);
+  if(sub && sub.confirm){
+    w.appendChild(h('div', { class: 'bz-card' }, h('div', { text: 'Cancel ' + inv.no + '? The stock goes back to the shelf.' }), h('div', { class: 'bz-actions' },
+      h('button', { type: 'button', class: 'bz-btn dan', text: 'Yes, cancel it', onclick: function(){ guard(async function(){ var e = await applyCuts(inv, 'returned'); inv.status = 'cancelled'; await put('invoices', inv); sub = { inv: inv.id }; if(e) flash = 'Cancelled, but: ' + e; }); } }),
+      h('button', { type: 'button', class: 'bz-btn', text: 'No', onclick: function(){ sub = { inv: inv.id }; render(); } }))));
+  }
+  if(picUrl){
+    w.appendChild(h('h3', { text: 'Invoice picture' }));
+    w.appendChild(h('img', { class: 'pic', src: picUrl, alt: 'Invoice picture' }));
+    var a = h('a', { class: 'bz-btn', href: picUrl, download: inv.no + '.png', text: 'Save picture' });
+    w.appendChild(h('div', { class: 'bz-actions' }, a));
+    w.appendChild(h('div', { class: 'bz-msg', text: 'On a phone you can also press and hold the picture to save or share it.' }));
+  }
+  return w;
+}
+function loadImg(src){ return new Promise(function(res){ if(!src) return res(null); var i = new Image(); i.onload = function(){ res(i); }; i.onerror = function(){ res(null); }; i.src = src; }); }
+async function drawPicture(inv){
+  var s = S(), c = byId(B.customers, inv.customerId) || {}, logo = await loadImg(img('logo')), qr = await loadImg(img('qr'));
+  var W = 800, rows = inv.lines.length + (inv.delFee || inv.courier ? 1 : 0), H = 520 + rows * 46 + (qr ? 300 : 120);
+  var cv = D.createElement('canvas'); cv.width = W; cv.height = H; var x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#111'; x.textBaseline = 'top';
+  var y = 36;
+  if(logo){ var lh = 90, lw = logo.width * lh / logo.height; if(lw > 260){ lw = 260; lh = logo.height * lw / logo.width; } x.drawImage(logo, 40, y, lw, lh); }
+  else { x.font = '700 40px sans-serif'; x.fillText(s.shop, 40, y + 20); }
+  x.textAlign = 'right'; x.font = '700 38px sans-serif'; x.fillText('INVOICE', W - 40, y); x.font = '22px sans-serif'; x.fillStyle = '#444';
+  x.fillText(inv.no, W - 40, y + 48); x.fillText(inv.date, W - 40, y + 78); x.textAlign = 'left';
+  y += 120; x.fillStyle = '#444'; x.font = '22px sans-serif'; x.fillText(s.shop + ' · Tel ' + s.phone, 40, y); y += 50;
+  x.fillStyle = '#111'; x.font = '700 24px sans-serif'; x.fillText('Bill to', 40, y); y += 34;
+  x.font = '22px sans-serif'; x.fillText(c.name || inv.customerName || '', 40, y); y += 30;
+  if(c.phone){ x.fillText(c.phone, 40, y); y += 30; } if(c.address){ x.fillText(String(c.address).slice(0, 60), 40, y); y += 30; }
+  y += 14; x.fillStyle = '#eee'; x.fillRect(40, y, W - 80, 42); x.fillStyle = '#111'; x.font = '700 20px sans-serif';
+  x.fillText('Item', 52, y + 10); x.textAlign = 'right'; x.fillText('Qty', 500, y + 10); x.fillText('Price', 620, y + 10); x.fillText('Amount', W - 52, y + 10); x.textAlign = 'left'; y += 52; x.font = '20px sans-serif';
+  function row(a, q, p, t){ var nm = String(a); while(x.measureText(nm).width > 380 && nm.length > 4) nm = nm.slice(0, -2); if(nm !== a) nm += '…'; x.textAlign = 'left'; x.fillText(nm, 52, y + 8); x.textAlign = 'right'; x.fillText(q, 500, y + 8); x.fillText(p, 620, y + 8); x.fillText(t, W - 52, y + 8); x.textAlign = 'left'; x.fillStyle = '#ddd'; x.fillRect(40, y + 42, W - 80, 1); x.fillStyle = '#111'; y += 46; }
+  inv.lines.forEach(function(l){ row(l.name, String(l.qty), money(l.price), money(l.qty * l.price)); });
+  if(inv.delFee || inv.courier) row('Delivery' + (inv.courier ? ' (' + inv.courier + ')' : ''), '', '', money(inv.delFee));
+  y += 14; x.textAlign = 'right'; x.font = '700 30px sans-serif'; x.fillText('Total  ' + money(invTotal(inv)), W - 52, y); x.textAlign = 'left'; y += 56;
+  x.font = '700 28px sans-serif'; x.fillStyle = inv.paid ? '#157a3c' : '#9a5600'; x.fillText(inv.paid ? 'PAID' : 'NOT PAID YET', 52, y); x.fillStyle = '#111'; y += 54;
+  if(!inv.paid){
+    x.font = '700 22px sans-serif'; x.fillText('Pay by KHQR · ' + s.khqr, 52, y); y += 36;
+    if(qr){ var qs = 220; x.drawImage(qr, 52, y, qs, qs * qr.height / qr.width); y += qs * qr.height / qr.width + 10; }
+  }
+  x.font = '20px sans-serif'; x.fillStyle = '#444'; x.fillText('Thank you for shopping with ' + s.shop + '!', 52, Math.min(y + 10, H - 44));
+  return cv.toDataURL('image/png');
+}
+
+/* ---- customers ---- */
+function vCustomers(){
+  var w = h('div');
+  if(sub && sub.cust !== undefined) return vCustEdit(sub.cust);
+  w.appendChild(h('div', { class: 'bz-actions' }, h('button', { type: 'button', class: 'bz-btn pri', text: '+ New customer', onclick: function(){ sub = { cust: '' }; render(); } })));
+  var list = (B.customers || []).slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); });
+  if(!list.length) w.appendChild(h('div', { class: 'bz-msg', text: 'No customers yet. They are added when you make an invoice.' }));
+  list.forEach(function(c){
+    var mine = liveInv().filter(function(i){ return i.customerId === c.id; }), t = 0; mine.forEach(function(i){ t += invTotal(i); });
+    w.appendChild(h('button', { type: 'button', class: 'bz-row', onclick: function(){ sub = { cust: c.id }; render(); } },
+      h('div', { class: 'main' }, h('div', { class: 't', text: c.name }), h('div', { class: 's', text: [c.phone, c.source].filter(Boolean).join(' · ') })),
+      h('div', { style: 'text-align:right' }, h('div', { class: 'r', text: money(t) }), h('div', { class: 's', text: mine.length + ' invoice(s)' }))));
+  });
+  return w;
+}
+function vCustEdit(id){
+  var c = id ? JSON.parse(JSON.stringify(byId(B.customers, id) || {})) : { id: '', name: '', phone: '', address: '', source: '' }, w = h('div');
+  w.appendChild(h('div', { class: 'bz-actions' }, h('button', { type: 'button', class: 'bz-btn sm', text: '← Customers', onclick: function(){ sub = null; render(); } })));
+  var card = h('div', { class: 'bz-card' });
+  card.appendChild(fld('Name', c.name, function(v){ c.name = v; })); card.appendChild(fld('Phone', c.phone, function(v){ c.phone = v; }, 'tel')); card.appendChild(fld('Address', c.address, function(v){ c.address = v; })); card.appendChild(srcSel(c.source, function(v){ c.source = v; }));
+  w.appendChild(card);
+  w.appendChild(h('div', { class: 'bz-actions' }, h('button', { type: 'button', class: 'bz-btn pri', text: 'Save', onclick: function(){ guard(async function(){ if(!c.name.trim()){ throw new Error('Enter the name.'); } if(!c.source){ throw new Error('Choose where the customer came from.'); } if(!c.id) c.id = uid('C'); c.name = c.name.trim(); await put('customers', c); sub = null; }); } })));
+  if(id){ var mine = (B.invoices || []).filter(function(i){ return i.customerId === id; }).sort(sortNew); if(mine.length){ w.appendChild(h('h3', { text: 'Invoices' })); mine.forEach(function(i){ w.appendChild(h('button', { type: 'button', class: 'bz-row', onclick: function(){ tab = 'inv'; sub = { inv: i.id }; render(); } }, h('div', { class: 'main' }, h('div', { class: 't', text: i.no }), h('div', { class: 's', text: i.date })), h('div', { class: 'r', text: money(invTotal(i)) }))); }); } }
+  return w;
+}
+
+/* ---- drop ship items ---- */
+function vDrop(){
+  var w = h('div');
+  if(sub && sub.drop !== undefined){
+    var x = sub.drop ? JSON.parse(JSON.stringify(byId(B.dropitems, sub.drop) || {})) : { id: '', name: '', supplier: '', cost: '', sell: '' };
+    w.appendChild(h('div', { class: 'bz-actions' }, h('button', { type: 'button', class: 'bz-btn sm', text: '← Drop ship', onclick: function(){ sub = null; render(); } })));
+    var card = h('div', { class: 'bz-card' });
+    card.appendChild(fld('Item name', x.name, function(v){ x.name = v; })); card.appendChild(fld('Supplier', x.supplier, function(v){ x.supplier = v; }));
+    card.appendChild(h('div', { class: 'bz-two' }, fld('Cost $ (what you pay)', x.cost, function(v){ x.cost = v; }, 'number'), fld('Sell $ (what customer pays)', x.sell, function(v){ x.sell = v; }, 'number')));
+    w.appendChild(card);
+    var acts = h('div', { class: 'bz-actions' }, h('button', { type: 'button', class: 'bz-btn pri', text: 'Save', onclick: function(){ guard(async function(){ if(!x.name.trim()) throw new Error('Enter the item name.'); if(!x.id) x.id = uid('D'); x.name = x.name.trim(); x.cost = num(x.cost); x.sell = num(x.sell); await put('dropitems', x); sub = null; }); } }));
+    if(x.id) acts.appendChild(h('button', { type: 'button', class: 'bz-btn dan', text: 'Delete', onclick: function(){ guard(async function(){ await del('dropitems', x.id); sub = null; }); } }));
+    w.appendChild(acts); return w;
+  }
+  w.appendChild(h('div', { class: 'bz-msg', text: 'Drop ship = you do not keep it on the shelf. The supplier sends it, so the shop stock does not change.' }));
+  w.appendChild(h('div', { class: 'bz-actions' }, h('button', { type: 'button', class: 'bz-btn pri', text: '+ New drop-ship item', onclick: function(){ sub = { drop: '' }; render(); } })));
+  (B.dropitems || []).slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); }).forEach(function(x){
+    w.appendChild(h('button', { type: 'button', class: 'bz-row', onclick: function(){ sub = { drop: x.id }; render(); } }, h('div', { class: 'main' }, h('div', { class: 't', text: x.name }), h('div', { class: 's', text: (x.supplier || 'No supplier') + ' · cost ' + money(x.cost) })), h('div', { class: 'r', text: money(x.sell) })));
+  });
+  return w;
+}
+
+/* ---- spending ---- */
+var KINDS = [['stockfee', 'Stock delivery fee (supplier charges me)'], ['topup', 'Delivery extra I paid'], ['other', 'Other spending']];
+function monthOf(d){ return String(d || '').slice(0, 7); }
+function vSpend(){
+  var w = h('div'), f = { date: today(), kind: 'stockfee', amount: '', note: '' };
+  w.appendChild(h('h3', { text: 'Add spending' }));
+  var card = h('div', { class: 'bz-card' });
+  card.appendChild(fld('Date', f.date, function(v){ f.date = v; }, 'date'));
+  var ks = h('select', { class: 'bz-in', onchange: function(e){ f.kind = e.target.value; } }); KINDS.forEach(function(k){ ks.appendChild(h('option', { value: k[0], text: k[1] })); });
+  card.appendChild(h('label', { text: 'Type' })); card.appendChild(ks);
+  card.appendChild(fld('Amount $', '', function(v){ f.amount = v; }, 'number')); card.appendChild(fld('Note', '', function(v){ f.note = v; }));
+  card.appendChild(h('div', { class: 'bz-actions' }, h('button', { type: 'button', class: 'bz-btn pri', text: 'Save spending', onclick: function(){ guard(async function(){ var a = num(f.amount); if(!(a > 0)) throw new Error('Enter the amount.'); await put('spending', { id: uid('P'), date: f.date || today(), kind: f.kind, amount: a, note: f.note.trim() }); }); } })));
+  w.appendChild(card);
+  w.appendChild(h('h3', { text: 'Spending list' }));
+  var list = (B.spending || []).slice().sort(sortNew), tot = 0; list.forEach(function(p){ tot += Number(p.amount) || 0; });
+  if(!list.length) w.appendChild(h('div', { class: 'bz-msg', text: 'Nothing yet.' }));
+  list.forEach(function(p){ w.appendChild(h('div', { class: 'bz-row', style: 'cursor:default' }, h('div', { class: 'main' }, h('div', { class: 't', text: (KINDS.filter(function(k){ return k[0] === p.kind; })[0] || ['', 'Spending'])[1] }), h('div', { class: 's', text: p.date + (p.note ? ' · ' + p.note : '') })), h('div', { class: 'r', text: money(p.amount) }), h('button', { type: 'button', class: 'bz-btn sm dan', text: 'Delete', onclick: function(){ guard(async function(){ await del('spending', p.id); }); } }))); });
+  if(list.length) w.appendChild(h('div', { class: 'bz-card' }, h('div', { class: 'bz-kv tot' }, h('span', { text: 'Total spending' }), h('span', { text: money(tot) }))));
+  var dl = liveInv().filter(function(i){ return i.courier || i.delFee || i.delCost; }).sort(sortNew);
+  if(dl.length){
+    w.appendChild(h('h3', { text: 'Delivery on invoices (automatic)' }));
+    dl.forEach(function(i){ var net = (Number(i.delFee) || 0) - (Number(i.delCost) || 0); w.appendChild(h('div', { class: 'bz-row', style: 'cursor:default' }, h('div', { class: 'main' }, h('div', { class: 't', text: i.no + (i.courier ? ' · ' + i.courier : '') }), h('div', { class: 's', text: 'Customer paid ' + money(i.delFee) + ', you paid ' + money(i.delCost) })), h('div', { class: 'r', style: 'color:' + (net < 0 ? 'var(--danger)' : 'var(--good)'), text: (net < 0 ? 'lost ' : 'kept ') + money(Math.abs(net)) }))); });
+  }
+  return w;
+}
+
+/* ---- stock log ---- */
+function vLog(){
+  var w = h('div'), list = (B.stocklog || []).slice().sort(function(a, b){ return String(b.id).localeCompare(String(a.id)); });
+  w.appendChild(h('div', { class: 'bz-msg', text: 'Every time an invoice takes stock off the shelf (or gives it back) it is written here.' }));
+  if(!list.length) w.appendChild(h('div', { class: 'bz-msg', text: 'Nothing yet.' }));
+  list.slice(0, 200).forEach(function(l){ w.appendChild(h('div', { class: 'bz-row', style: 'cursor:default' }, h('div', { class: 'main' }, h('div', { class: 't', text: l.name }), h('div', { class: 's', text: l.date + ' · ' + l.invoice + ' · lot ' + (l.expiry || '-') + ' · ' + l.before + ' → ' + l.after })), h('div', { class: 'r', style: 'color:' + (l.type === 'sold' ? 'var(--danger)' : 'var(--good)'), text: (l.type === 'sold' ? '-' : '+') + l.qty }))); });
+  return w;
+}
+
+/* ---- money ---- */
+function vMoney(){
+  var w = h('div'), per = (sub && sub.per) || 'month', now = today(), mo = monthOf(now);
+  var pd = new Date(); pd.setDate(1); pd.setMonth(pd.getMonth() - 1); var last = pd.getFullYear() + '-' + ('0' + (pd.getMonth() + 1)).slice(-2);
+  var inR = function(d){ return per === 'all' || (per === 'month' && monthOf(d) === mo) || (per === 'last' && monthOf(d) === last); };
+  var tb = h('div', { class: 'bz-actions' }); [['month', 'This month'], ['last', 'Last month'], ['all', 'All time']].forEach(function(p){ tb.appendChild(h('button', { type: 'button', class: 'bz-btn sm' + (per === p[0] ? ' pri' : ''), text: p[1], onclick: function(){ sub = { per: p[0] }; render(); } })); });
+  w.appendChild(tb);
+  var inv = liveInv().filter(function(i){ return inR(i.date); }), sales = 0, paid = 0, unpaid = 0, goods = 0, dfee = 0, dcost = 0;
+  inv.forEach(function(i){ var items = invTotal(i) - (Number(i.delFee) || 0); sales += items; goods += invCost(i); dfee += Number(i.delFee) || 0; dcost += Number(i.delCost) || 0; if(i.paid) paid += invTotal(i); else unpaid += invTotal(i); });
+  var sp = 0; (B.spending || []).forEach(function(p){ if(inR(p.date)) sp += Number(p.amount) || 0; });
+  var profit = sales - goods + (dfee - dcost) - sp;
+  w.appendChild(h('div', { class: 'bz-card' }, h('div', { class: 's', text: 'Profit (what you really keep)' }), h('div', { class: 'bz-big', style: 'color:' + (profit < 0 ? 'var(--danger)' : 'var(--good)'), text: money(profit) })));
+  w.appendChild(h('div', { class: 'bz-card' },
+    h('div', { class: 'bz-kv' }, h('span', { text: 'Money in hand (paid invoices)' }), h('b', { text: money(paid) })),
+    h('div', { class: 'bz-kv' }, h('span', { text: 'Still waiting (not paid)' }), h('b', { text: money(unpaid) })),
+    h('div', { class: 'bz-kv' }, h('span', { text: 'Number of invoices' }), h('b', { text: String(inv.length) }))));
+  w.appendChild(h('h3', { text: 'How the profit is worked out' }));
+  w.appendChild(h('div', { class: 'bz-card' },
+    h('div', { class: 'bz-kv' }, h('span', { text: '1. Customers pay for items' }), h('span', { text: money(sales) })),
+    h('div', { class: 'bz-kv' }, h('span', { text: '2. Take away: what the items cost you' }), h('span', { text: '- ' + money(goods) })),
+    h('div', { class: 'bz-kv' }, h('span', { text: '3. Delivery: customers paid' }), h('span', { text: '+ ' + money(dfee) })),
+    h('div', { class: 'bz-kv' }, h('span', { text: '4. Delivery: you paid the courier' }), h('span', { text: '- ' + money(dcost) })),
+    h('div', { class: 'bz-kv' }, h('span', { text: '5. Other spending' }), h('span', { text: '- ' + money(sp) })),
+    h('div', { class: 'bz-kv tot' }, h('span', { text: 'Profit = 1 - 2 + 3 - 4 - 5' }), h('span', { text: money(profit) }))));
+  var miss = 0; inv.forEach(function(i){ i.lines.forEach(function(l){ if(!(Number(l.cost) > 0)) miss++; }); });
+  if(miss) w.appendChild(h('div', { class: 'bz-msg', text: miss + ' item line(s) have no cost saved, so profit looks higher than it is. Add the cost price to those items.' }));
+  return w;
+}
+
+/* ---- settings ---- */
+function shrink(file, max, type){
+  return new Promise(function(res, rej){
+    var fr = new FileReader(); fr.onerror = function(){ rej(new Error('Could not read the picture.')); };
+    fr.onload = function(){ var im = new Image(); im.onerror = function(){ rej(new Error('Could not open the picture.')); }; im.onload = function(){
+      var k = Math.min(1, max / Math.max(im.width, im.height)), c = D.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      var out = c.toDataURL(type, 0.85); if(out.length > 42000 && type === 'image/png') out = c.toDataURL('image/jpeg', 0.9);
+      if(out.length > 42000) return rej(new Error('Picture is too big. Use a smaller picture.')); res(out); };
+      im.src = fr.result; };
+    fr.readAsDataURL(file);
+  });
+}
+function vSettings(){
+  var w = h('div'), s = S(), f = JSON.parse(JSON.stringify(s));
+  var card = h('div', { class: 'bz-card' });
+  card.appendChild(fld('Shop name', f.shop, function(v){ f.shop = v; })); card.appendChild(fld('Phone on invoice', f.phone, function(v){ f.phone = v; }));
+  card.appendChild(fld('KHQR account name', f.khqr, function(v){ f.khqr = v; }));
+  card.appendChild(fld('"Came from" choices (comma between)', f.sources.join(', '), function(v){ f.sources = v.split(',').map(function(x){ return x.trim(); }).filter(Boolean); }));
+  card.appendChild(fld('Delivery companies (comma between)', f.couriers.join(', '), function(v){ f.couriers = v.split(',').map(function(x){ return x.trim(); }).filter(Boolean); }));
+  card.appendChild(h('label', { class: 'bz-sw' }, h('input', { type: 'checkbox', checked: f.salesOn ? true : null, onchange: function(e){ f.salesOn = e.target.checked; } }), h('span', { text: 'Sales input ON (turn OFF to stop making new invoices)' })));
+  card.appendChild(h('div', { class: 'bz-actions' }, h('button', { type: 'button', class: 'bz-btn pri', text: 'Save settings', onclick: function(){ guard(async function(){ if(!f.sources.length) f.sources = DEF.sources; if(!f.couriers.length) f.couriers = DEF.couriers; await put('settings', Object.assign({ id: 'main' }, f)); flash = ''; }); } })));
+  w.appendChild(card);
+  [['logo', 'Logo picture (shown on invoice picture)', 500, 'image/png'], ['qr', 'KHQR picture (shown when invoice is not paid)', 480, 'image/png']].forEach(function(p){
+    var cur = img(p[0]), c2 = h('div', { class: 'bz-card' }, h('label', { text: p[1] }));
+    if(cur) c2.appendChild(h('img', { class: 'pic', src: cur, style: 'max-height:140px;width:auto' }));
+    c2.appendChild(h('input', { type: 'file', accept: 'image/*', class: 'bz-in', style: 'padding-top:10px', onchange: function(e){ var file = e.target.files[0]; if(!file) return; guard(async function(){ var d = await shrink(file, p[2], p[3]); await put('settings', { id: p[0], data: d }); }); } }));
+    if(cur) c2.appendChild(h('div', { class: 'bz-actions' }, h('button', { type: 'button', class: 'bz-btn sm dan', text: 'Remove', onclick: function(){ guard(async function(){ await del('settings', p[0]); }); } })));
+    w.appendChild(c2);
+  });
+  return w;
+}
+
+/* ---- start ---- */
+function sync(){
+  var own = isOwner(); D.body.dataset.owner = own ? '1' : '0';
+  if(own) build(); else if($('biz')){ $('biz').hidden = true; B = null; }
+}
+document.addEventListener('access-change', sync);
+setInterval(sync, 4000);
+sync();
 })();
 </script>
 </html>
