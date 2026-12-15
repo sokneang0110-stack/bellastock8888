@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Stockroom Count</title>
-<meta name="app-build" content="4828a3560bc7">
+<meta name="app-build" content="eeca3b80ffd6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231b4fd8%27/%3E%3Cpath d=%27M7 9h2v14H7zM11 9h3v14h-3zM16 9h2v14h-2zM20 9h2v14h-2zM24 9h2v14h-2z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3176,8 +3176,12 @@ function isOwner(){ var a = window.__access; return !!(a && a.level === 'owner' 
 async function api(cmd, extra){
   var tok = window.__authToken ? window.__authToken() : '';
   if(!tok) throw new Error('Please sign in again.');
-  var res = await fetch(window.__sheetUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ cmd: cmd, auth: tok }, extra || {})), redirect: 'follow' });
-  var j = await res.json();
+  var ctl = new AbortController(), tm = setTimeout(function(){ ctl.abort(); }, 60000), j;
+  try{
+    var res = await fetch(window.__sheetUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ cmd: cmd, auth: tok }, extra || {})), redirect: 'follow', signal: ctl.signal });
+    j = await res.json();
+  }catch(e){ throw new Error('The server is slow or offline. Tap Try again.'); }
+  finally{ clearTimeout(tm); }
   if(!j.ok) throw new Error(j.reason === 'not_allowed' ? 'Only the owner can use this.' : (j.reason === 'signin' ? 'Please sign in again.' : 'Could not save (' + (j.reason || 'error') + ').'));
   return j;
 }
@@ -3233,7 +3237,7 @@ async function openBiz(){
 function closeBiz(){ $('biz').hidden = true; }
 async function reload(){
   var body = $('bizBody');
-  if(!B) body.textContent = 'Loading…';
+  if(!B) body.textContent = 'Loading… the first time can take up to 30 seconds.';
   try{ var j = await api('bizAll'); B = j; }catch(e){ if(!B){ body.textContent = ''; body.appendChild(h('div', { class: 'bz-msg err', text: e.message })); body.appendChild(h('button', { type: 'button', class: 'bz-btn', text: 'Try again', onclick: reload })); return; } flash = e.message; }
   render();
 }
