@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Stockroom Count</title>
-<meta name="app-build" content="eeca3b80ffd6">
+<meta name="app-build" content="e9f848134aa8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231b4fd8%27/%3E%3Cpath d=%27M7 9h2v14H7zM11 9h3v14h-3zM16 9h2v14h-2zM20 9h2v14h-2zM24 9h2v14h-2z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -438,6 +438,19 @@ input:disabled:not(.cal){opacity:.5}
       <div class="field">
         <label for="name">Product name</label>
         <input id="name" type="text" autocomplete="off" enterkeyhint="next">
+      </div>
+
+      <div class="field" id="addPrice" hidden>
+        <span class="label">Prices (owner only)</span>
+        <div class="pbox">
+          <label class="tiny" for="aSell">Sell price (USD)</label>
+          <input id="aSell" type="text" inputmode="decimal" autocomplete="off" placeholder="For example 5.50" aria-label="Sell price in US dollars">
+          <span class="tiny" id="aRiel"></span>
+          <label class="tiny" for="aCost">Cost price (USD)</label>
+          <input id="aCost" type="text" inputmode="decimal" autocomplete="off" placeholder="For example 3.20" aria-label="Cost price in US dollars">
+          <span class="pprofit" id="aProfit" role="status"></span>
+          <span class="tiny">An empty box keeps the saved price, or leaves it empty for now.</span>
+        </div>
       </div>
 
       <div class="field">
@@ -1445,6 +1458,7 @@ function resetAdd(){
   matchId = null; photoLot = null; autoName = ''; $('matchBox').hidden = true;
   setStatus($('scanStatus'), 'Tap the barcode icon, point the camera at the barcode, and the number fills in by itself.', '');
   $('addError').textContent = ''; updateBatchLookup();
+  if(window.__resetAddPrices) window.__resetAddPrices();
   paintAddPreview();
 }
 $('barcode').addEventListener('input', function(){ hideAgain(); checkBarcode(); });
@@ -1661,6 +1675,8 @@ $('addForm').addEventListener('submit', async function(e){
   }
   var extras = readExtras(err, noE ? '' : expiry);
   if(extras === null) return;
+  var ap = window.__readAddPrices ? window.__readAddPrices() : { ok: true };
+  if(!ap.ok){ fail(err, ap.msg, ap.field); return; }
   err.textContent = '';
   saving = true;
   var btn = $('saveBtn'); btn.disabled = true; btn.textContent = 'Saving…';
@@ -1687,7 +1703,10 @@ $('addForm').addEventListener('submit', async function(e){
       var xe = extras[xi], xid = code ? idFromBarcode(code) + '_' + xe.expiry : null;
       await saveItem({ id: xid, barcode: code, name: name, qty: xe.qty, expiry: xe.expiry, noExpiry: false, brand: '', batchCode: '', expirySource: 'printed', existing: xid ? items.get(xid) : null, sharePhotoId: r.photoId || null });
     }
-    if(extras.length) toast('Saved ' + name + ' with ' + (extras.length + 1) + ' expiry dates.');
+    var apBad = '';
+    if(window.__saveAddPrices){ var aps = await window.__saveAddPrices({ barcode: existing ? existing.barcode : code, id: r.id }, ap); if(!aps.ok) apBad = aps.msg; }
+    if(apBad) toast('Saved ' + name + ', but the prices were not saved. ' + apBad + ' Open the item to set them.');
+    else if(extras.length) toast('Saved ' + name + ' with ' + (extras.length + 1) + ' expiry dates.');
     else toast(r.photoSkipped ? 'Saved ' + name + ', but the photo could not be stored. Open the item to add it again.' : (existing ? 'Updated ' : 'Saved ') + name + ' · ' + fmt(qty));
     resetAdd();
     if(code){
@@ -2929,6 +2948,7 @@ function paintNoSell(){
 }
 function paintNoCost(){
   try{ paintNoSell(); }catch(e){}
+  try{ paintAddPrice(); }catch(e){}
   var b = $('noCost'); if(!b) return;
   var okOwner = !!(seesCost() && PR.loaded && PR.costed);
   if(!okOwner){ b.hidden = true; if(noCostOn){ noCostOn = false; window.__extraFilter = combinedFilter(); repaintList(); } return; }
@@ -3027,6 +3047,39 @@ function showPanel(it){
 }
 function hidePanel(){ $('pricePanel').hidden = true; curItem = null; }
 window.__onEdit = function(it){ curItem = it; showPanel(it); };
+/* Add item form: owner only sell and cost price boxes */
+function paintAddPrice(){
+  var b = $('addPrice'); if(!b) return;
+  b.hidden = !(acc && acc.level === 'owner' && PR.loaded && tokenOk());
+}
+function addProfit(){
+  var s_ = parseUsd($('aSell').value), c_ = parseUsd($('aCost').value), e_ = $('aProfit');
+  e_.removeAttribute('data-loss'); e_.textContent = '';
+  rielNote('aRiel', $('aSell').value);
+  if(!s_ || !c_ || s_.clear || c_.clear) return;
+  var cents = Math.round(s_.v * 100) - Math.round(c_.v * 100);
+  if(cents <= 0){ e_.setAttribute('data-loss', '1'); e_.textContent = cents === 0 ? 'No profit: sell price is the same as cost.' : 'Loss: sell price is below cost.'; return; }
+  e_.textContent = 'Profit: ' + money(cents / 100) + ' each.';
+}
+['aSell', 'aCost'].forEach(function(id){ $(id).addEventListener('input', addProfit); });
+window.__readAddPrices = function(){
+  if($('addPrice').hidden) return { ok: true };
+  var s_ = parseUsd($('aSell').value), c_ = parseUsd($('aCost').value);
+  if(!s_) return { ok: false, msg: 'Check the sell price. Type it like 5.50.', field: $('aSell') };
+  if(!c_) return { ok: false, msg: 'Check the cost price. Type it like 3.20.', field: $('aCost') };
+  return { ok: true, s: s_, c: c_ };
+};
+window.__saveAddPrices = async function(item, p){
+  if(!p || !p.ok || (!p.s && !p.c)) return { ok: true };
+  var jobs = [];
+  if(p.s && !p.s.clear) jobs.push(['sell', [keyOf(item)], p.s.v]);
+  if(p.c && !p.c.clear) jobs.push(['cost', [keyOf(item)], p.c.v]);
+  if(!jobs.length) return { ok: true };
+  if(!tokenOk()) return { ok: false, msg: 'Your sign in ended. Tap Sign in at the top.' };
+  try{ for(var i = 0; i < jobs.length; i++) await send(jobs[i][0], jobs[i][1], jobs[i][2]); repaint(); return { ok: true }; }
+  catch(e){ return { ok: false, msg: e && e.message && PREASON[e.message] ? PREASON[e.message] : 'Cannot save the prices. Try again.' }; }
+};
+window.__resetAddPrices = function(){ $('aSell').value = ''; $('aCost').value = ''; addProfit(); };
 window.__onEditClose = function(){ curItem = null; $('pricePanel').hidden = true; $('pCost').value = ''; $('pSell').value = ''; };
 ['pSell','pCost'].forEach(function(id){ $(id).addEventListener('input', function(){ famSure = ''; pmsg(''); riel(); }); });
 var PREASON = { signin: 'Your sign in ended. Tap Sign in at the top.', not_allowed: 'Only owners can change prices.', bad_price: 'That price does not look right.', bad_key: 'This item cannot have a price.' };
