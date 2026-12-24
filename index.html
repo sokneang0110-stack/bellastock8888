@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Stockroom Count</title>
-<meta name="app-build" content="a73fd370d2e1">
+<meta name="app-build" content="c55a0c8c51ed">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231b4fd8%27/%3E%3Cpath d=%27M7 9h2v14H7zM11 9h3v14h-3zM16 9h2v14h-2zM20 9h2v14h-2zM24 9h2v14h-2z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -125,7 +125,10 @@ button,input{font:inherit;color:inherit}
 .match p{font-size:14px}
 .match strong{font-weight:600}
 .match .m-thumb{flex:none}
-.photo-row{display:flex;gap:12px;align-items:stretch}
+.photo-row{display:flex;gap:12px;align-items:stretch;border-radius:14px}
+.photo-row.drag{outline:2px dashed var(--accent);outline-offset:4px;background:var(--surface-2)}
+.photo-hint{display:none}
+@media (hover:hover) and (pointer:fine){.photo-hint{display:block}}
 .preview{flex:none;width:104px;height:104px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);overflow:hidden;display:grid;place-items:center;color:var(--muted);padding:0;font:inherit;cursor:pointer}
 .preview img{width:100%;height:100%;object-fit:cover;display:block}
 .photo-btns{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
@@ -433,6 +436,7 @@ input:disabled:not(.cal){opacity:.5}
             <span class="btn pick">From library<input class="ovl" id="photoLib" type="file" accept="image/*" aria-label="From library"></span>
           </div>
         </div>
+        <span class="tiny photo-hint">On a computer: drag a picture onto this box, or press Ctrl+V (Cmd+V on Mac) to paste one.</span>
       </div>
 
       <div class="field">
@@ -658,6 +662,7 @@ input:disabled:not(.cal){opacity:.5}
             <span class="btn pick">From library<input class="ovl" id="sLib" type="file" accept="image/*" aria-label="From library"></span>
           </div>
         </div>
+        <span class="tiny photo-hint">On a computer: drag a picture onto this box, or press Ctrl+V (Cmd+V on Mac) to paste one.</span>
       </div>
       <div class="field">
         <label for="eName">Product name</label>
@@ -1168,12 +1173,39 @@ function paintSheetPreview(){
   var it = editId ? items.get(editId) : null;
   paintPreview($('sheetPreview'), $('sheetPh'), sheetPhoto.url, it && it.photoId);
 }
-async function handlePhoto(input, state, paint){
-  var f = input.files && input.files[0];
+async function handleFile(f, state, paint){
   if(!f) return;
+  if(f.type && f.type.indexOf('image/') !== 0){ toast('That file is not a picture.'); return; }
   try{ setPhotoState(state, await compressPhoto(f)); paint(); }
   catch(e){ toast('Could not use that photo. Try another one.'); }
 }
+async function handlePhoto(input, state, paint){ return handleFile(input.files && input.files[0], state, paint); }
+/* Computer: drag a picture onto the photo box, or paste it with Ctrl+V / Cmd+V */
+function hasFiles(e){ var t = e.dataTransfer && e.dataTransfer.types; return !!t && Array.prototype.indexOf.call(t, 'Files') >= 0; }
+function wireDrop(box, state, paint){
+  if(!box) return;
+  var n = 0;
+  box.addEventListener('dragenter', function(e){ if(!hasFiles(e)) return; e.preventDefault(); n++; box.classList.add('drag'); });
+  box.addEventListener('dragover', function(e){ if(!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  box.addEventListener('dragleave', function(){ n = Math.max(0, n - 1); if(!n) box.classList.remove('drag'); });
+  box.addEventListener('drop', function(e){
+    if(!hasFiles(e)) return;
+    e.preventDefault(); n = 0; box.classList.remove('drag');
+    var f = e.dataTransfer.files && e.dataTransfer.files[0];
+    handleFile(f, state, paint);
+  });
+}
+// A picture dropped outside the box must not make the browser leave the page and lose the form.
+['dragover', 'drop'].forEach(function(t){ window.addEventListener(t, function(e){ if(hasFiles(e)) e.preventDefault(); }); });
+document.addEventListener('paste', function(e){
+  if(!canEdit()) return;
+  var items_ = e.clipboardData && e.clipboardData.items, f = null;
+  if(!items_) return;
+  for(var i = 0; i < items_.length; i++){ if(items_[i].kind === 'file' && items_[i].type.indexOf('image/') === 0){ f = items_[i].getAsFile(); break; } }
+  if(!f) return;
+  if(!$('sheet').hidden){ e.preventDefault(); handleFile(f, sheetPhoto, paintSheetPreview); }
+  else if($('addForm').offsetParent !== null){ e.preventDefault(); handleFile(f, addPhoto, paintAddPreview); }
+});
 
 /* families */
 function famKey(x){ return String(x || '').trim().toLowerCase(); }
@@ -1609,6 +1641,7 @@ $('scanBtn').addEventListener('click', function(){
   $(id).addEventListener('click', function(e){ e.target.value = ''; });
   $(id).addEventListener('change', function(e){ handlePhoto(e.target, addPhoto, paintAddPreview); });
 });
+wireDrop($('addForm').querySelector('.photo-row'), addPhoto, paintAddPreview);
 
 document.addEventListener('click', function(e){
   var b = e.target.closest ? e.target.closest('.step') : null;
@@ -2224,6 +2257,7 @@ document.addEventListener('keydown', function(e){
   $(id).addEventListener('click', function(e){ e.target.value = ''; });
   $(id).addEventListener('change', function(e){ handlePhoto(e.target, sheetPhoto, paintSheetPreview); });
 });
+wireDrop($('sheetForm').querySelector('.photo-row'), sheetPhoto, paintSheetPreview);
 $('sheetForm').addEventListener('submit', async function(e){
   e.preventDefault();
   if(saving || !editId) return;
