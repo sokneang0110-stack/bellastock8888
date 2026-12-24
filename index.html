@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Stockroom Count</title>
-<meta name="app-build" content="c55a0c8c51ed">
+<meta name="app-build" content="e7747c0cd305">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231b4fd8%27/%3E%3Cpath d=%27M7 9h2v14H7zM11 9h3v14h-3zM16 9h2v14h-2zM20 9h2v14h-2zM24 9h2v14h-2z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -228,6 +228,7 @@ button,input{font:inherit;color:inherit}
 .row:active{background:var(--surface-2)}
 .thumb{width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--surface-2);display:block}
 .thumb.ph{border:1px dashed var(--line)}
+.thumb{box-sizing:border-box}
 .info{min-width:0;display:flex;flex-direction:column;gap:2px}
 .name{font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .code{font-family:var(--font-mono);font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -807,7 +808,7 @@ async function loadAssets(){
       var chunk = ak.slice(i, i + 24);
       var blobs = await Promise.all(chunk.map(function(k){ return wrap(store('assets', 'readonly').get(k)); }));
       chunk.forEach(function(k, j){ if(blobs[j] && !urls.has(k)){ try{ urls.set(k, URL.createObjectURL(blobs[j])); }catch(e){} } });
-      if(chunk.some(function(k){ return !THUMBS[k]; })) notify('items');
+      if(chunk.some(function(k){ return !THUMBS[k]; })) thumbsChanged();
     }
   }catch(e){}
   assetsDone(true);
@@ -836,7 +837,7 @@ async function saveThumbs(){
   try{ var tx = idb.transaction('assets', 'readwrite'); tx.objectStore('assets').put(THUMBS, '__thumbs'); await done(tx); }catch(e){}
 }
 function addThumb(id, blob){
-  makeThumb(blob).then(function(t){ if(t){ THUMBS[id] = t; saveThumbs(); notify('items'); } });
+  makeThumb(blob).then(function(t){ if(t){ THUMBS[id] = t; saveThumbs(); thumbsChanged(); } });
 }
 async function fillThumbs(){
   if(thumbBusy) return; thumbBusy = true;
@@ -847,10 +848,10 @@ async function fillThumbs(){
       if(!bl) continue;
       var t = await makeThumb(bl);
       if(t){ THUMBS[ids[i]] = t; n++; }
-      if(n && n % 40 === 0){ await saveThumbs(); notify('items'); }
+      if(n && n % 40 === 0){ await saveThumbs(); thumbsChanged(); }
       await new Promise(function(r){ setTimeout(r, 12); });
     }
-    if(n){ await saveThumbs(); notify('items'); }
+    if(n){ await saveThumbs(); thumbsChanged(); }
   }catch(e){}
   thumbBusy = false;
 }
@@ -862,6 +863,14 @@ function snapshot(n){
   return { docs: docs, metadata: { fromCache: false } };
 }
 var pend = {};
+var thumbTimer = 0;
+function thumbsChanged(){
+  if(thumbTimer) return;
+  thumbTimer = setTimeout(function(){
+    thumbTimer = 0;
+    if(window.__thumbRefresh){ try{ window.__thumbRefresh(); }catch(e){ notify('items'); } } else notify('items');
+  }, 200);
+}
 function notify(n){
   if(pend[n]) return;
   pend[n] = setTimeout(function(){ pend[n] = 0; var snap = snapshot(n); subs[n].forEach(function(cb){ try{ cb(snap); }catch(e){} }); }, 30);
@@ -1775,7 +1784,7 @@ function rowEl(it){
   var b = el('button', 'row'); b.type = 'button'; b.dataset.id = it.id;
   var thumb;
   if(it.photoId){
-    thumb = el('img', 'thumb'); thumb.alt = ''; thumb.loading = 'lazy'; thumb.decoding = 'async'; thumb.src = window.__thumbUrl(it.photoId);
+    thumb = el('img', 'thumb'); thumb.alt = ''; thumb.loading = 'lazy'; thumb.decoding = 'async'; thumb.dataset.pid = it.photoId; thumb.src = window.__thumbUrl(it.photoId);
     thumb.addEventListener('error', function(){ thumb.removeAttribute('src'); thumb.classList.add('ph'); });
   } else thumb = el('div', 'thumb ph');
   var info = el('div', 'info');
@@ -1857,7 +1866,7 @@ function lineCmp(a, b){ return (a.name || '').toLowerCase().localeCompare((b.nam
 function thumbEl(photoId){
   var thumb;
   if(photoId){
-    thumb = el('img', 'thumb'); thumb.alt = ''; thumb.loading = 'lazy'; thumb.decoding = 'async'; thumb.src = window.__thumbUrl(photoId);
+    thumb = el('img', 'thumb'); thumb.alt = ''; thumb.loading = 'lazy'; thumb.decoding = 'async'; thumb.dataset.pid = photoId; thumb.src = window.__thumbUrl(photoId);
     thumb.addEventListener('error', function(){ thumb.removeAttribute('src'); thumb.classList.add('ph'); });
   } else thumb = el('div', 'thumb ph');
   return thumb;
@@ -1899,6 +1908,14 @@ window.__setQty = async function(id, qty){
   await db.collection('items').doc(id).set(o);
 };
 window.__rerender = function(){ renderList(); };
+/* A photo arrived: change only the small pictures, never rebuild the list (that made it shake) */
+window.__thumbRefresh = function(){
+  var imgs = document.querySelectorAll('img.thumb[data-pid]');
+  for(var i = 0; i < imgs.length; i++){
+    var im = imgs[i], u = window.__thumbUrl(im.dataset.pid);
+    if(u && im.getAttribute('src') !== u){ im.src = u; im.classList.remove('ph'); }
+  }
+};
 var BRAND_PREFIX = [['bath & body works','Bath & Body Works'],['bath & body','Bath & Body Works'],['mary & may','Mary & May'],['beauty of joseon','Beauty of Joseon'],['the face shop','The Face Shop'],['the ordinary','The Ordinary'],['dr. althea','Dr. Althea'],['some by mi','SOME BY MI'],['ph japan','PH Japan'],['skin aqua','Skin Aqua']];
 function brandLabelOf(name){
   var n = String(name || '').trim(), l = n.toLowerCase();
@@ -2595,29 +2612,39 @@ function startPhotoJobs(url, jobs){
   jobs = jobs.filter(function(j){ return !photoBusy[j.want]; });
   if(!jobs.length) return;
   jobs.forEach(function(j){ photoBusy[j.want] = true; });
-  var idx = 0, got = 0;
+  var idx = 0, got = 0, held = [], heldAt = Date.now();
+  // Save the new photo ids together, at most every 5 seconds, so the list is not rebuilt after every batch
+  async function flushHeld(force){
+    if(!held.length || (!force && Date.now() - heldAt < 5000)) return;
+    var out = held; held = []; heldAt = Date.now();
+    try{ await window.__syncApply(out, []); }catch(e){}
+  }
   async function worker(){
     while(idx < jobs.length){
       var batch = jobs.slice(idx, idx + 8); idx += 8;
       var okMap = {};
       try{ okMap = await fetchPhotos(url, batch.map(function(j){ return j.want; })); }catch(e){}
+      var sets = [];
       for(var bi = 0; bi < batch.length; bi++){
         var j = batch[bi];
         try{
           if(okMap[j.want]){
             var cur = window.__peekItem(j.id);
             if(cur){
-              if(cur.photoId !== j.want && String(cur.updatedAt || '') <= j.ru) cur.photoId = j.want;
-              await window.__syncApply([{ id: j.id, v: cur }], []);
               got++;
+              // Only save the item when its photo id really changed. Saving an unchanged item
+              // rebuilt the whole list for every photo and made it shake.
+              if(cur.photoId !== j.want && String(cur.updatedAt || '') <= j.ru){ cur.photoId = j.want; sets.push({ id: j.id, v: cur }); }
             }
           }
         }catch(e){}
         photoBusy[j.want] = false;
       }
+      sets.forEach(function(x){ held.push(x); });
+      await flushHeld(false);
     }
   }
-  Promise.all([worker(), worker(), worker()]).then(function(){ photoBusy = {}; });
+  Promise.all([worker(), worker(), worker()]).then(function(){ return flushHeld(true); }).then(function(){ photoBusy = {}; });
 }
 async function pull(){
   var url = get(K_URL);
