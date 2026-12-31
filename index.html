@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Stockroom Count</title>
-<meta name="app-build" content="e7747c0cd305">
+<meta name="app-build" content="2c8ee5de45b0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231b4fd8%27/%3E%3Cpath d=%27M7 9h2v14H7zM11 9h3v14h-3zM16 9h2v14h-2zM20 9h2v14h-2zM24 9h2v14h-2z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1992,21 +1992,10 @@ function renderList(){
   var bsel = $('brandSel').value;
   if(bsel) all = all.filter(function(i){ return brandKeyOf(i.name) === bsel; });
   var hit = function(i){ return !q || (i.name || '').toLowerCase().indexOf(q) >= 0 || (i.barcode || '').toLowerCase().indexOf(q) >= 0 || (i.brand || '').toLowerCase().indexOf(q) >= 0 || (i.batchCode || '').toLowerCase().indexOf(q) >= 0 || (i.family || '').toLowerCase().indexOf(q) >= 0; };
-  var groups = new Map(), entries = [], bcCount = {};
-  all.forEach(function(it){ if(!it.family && it.barcode) bcCount[it.barcode] = (bcCount[it.barcode] || 0) + 1; });
-  all.forEach(function(it){
-    var k = it.family ? famKey(it.family) : '', auto = false;
-    if(!k && it.barcode && bcCount[it.barcode] > 1){ k = 'bc:' + it.barcode; auto = true; }
-    if(!k){ if(hit(it)) entries.push({ sort: (it.name || '').toLowerCase(), item: it }); return; }
-    var g = groups.get(k);
-    if(!g){ g = { key: k, name: it.family || it.name, lines: [], hit: false, auto: auto, total: 0 }; groups.set(k, g); }
-    g.total++;
-    if(q && !hit(it)) return;
-    g.lines.push(it);
-    if(hit(it)) g.hit = true;
-  });
+  // One flat list: every line shows by itself. No family or same-barcode dropdown groups.
+  var entries = [];
+  all.forEach(function(it){ if(hit(it)) entries.push({ sort: (it.name || '').toLowerCase(), item: it }); });
   window.__partialFams = [];
-  groups.forEach(function(g){ if(g.hit){ entries.push({ sort: g.name.toLowerCase(), group: g }); if(!g.auto && g.lines.length > 1 && g.lines.length < g.total) window.__partialFams.push(g.key); } });
   entries.sort(function(a, b){
     if(sortKey !== 'name'){
       var x = sortValOf(a, sortKey), y = sortValOf(b, sortKey);
